@@ -94,7 +94,7 @@
       '<span class="pil-meja">' + ik('pin', 16) + esc(pk.meja.nama) + '</span></header>' +
       (this.lemah ? '<div class="banner warn koneksi-lemah">' + ik('wifi', 18) + 'Koneksi lemah — menampilkan menu tersimpan</div>' : '') +
       '<div class="c-isi" id="cIsi"></div>' +
-      (ai ? '<button class="c-ai-fab" data-aksi="ai">' + ik('sparkles', 18) + 'Bingung pilih? Tanya ' + esc(/^asisten/i.test(pk.ai.nama || '') || !pk.ai.nama ? 'Asisten' : pk.ai.nama) + '</button>' : '') +
+      (ai ? '<button class="c-ai-fab" data-aksi="ai">' + ik('sparkles', 18) + 'Tanya ' + esc(/^asisten/i.test(pk.ai.nama || '') || !pk.ai.nama ? 'Asisten' : pk.ai.nama) + '</button>' : '') +
       '<button class="c-cartbar" data-aksi="keranjang" hidden></button>' +
       '<nav class="c-bnav">' + [['menu', 'menu', 'Menu'], ['ai', 'sparkles', 'Asisten'], ['pesanan', 'tas', 'Pesanan Saya'], ['riwayat', 'riwayat', 'Riwayat']].map(function (n) {
         if (n[0] === 'ai' && !ai) return '<button disabled style="opacity:.35">' + '<span class="ik-w">' + ik(n[1], 20) + '</span>' + n[2] + '</button>';
@@ -102,7 +102,28 @@
       }).join('') + '</nav></div>' +
       '<aside class="c-sum" id="cSum"></aside></div>';
     lapisan.forEach(function (l) { s.root.firstChild.appendChild(l); });
+    /* Saat menggulir: tab kategori ikut menyorot bagian yang sedang dibaca, dan tombol Asisten menyingkir ketika
+     * pelanggan menggulir ke bawah (muncul lagi saat menggulir ke atas) agar tidak menutupi menu. */
+    var utama = $('#cMain', this.root), yLalu = 0, jadwal = false;
+    if (utama) utama.addEventListener('scroll', function () {
+      if (jadwal) return; jadwal = true;
+      requestAnimationFrame(function () {
+        jadwal = false; var y = utama.scrollTop, fab = $('.c-ai-fab', s.root);
+        if (fab) { if (y > yLalu + 6 && y > 160) fab.classList.add('ciut'); else if (y < yLalu - 6 || y <= 160) fab.classList.remove('ciut'); }
+        yLalu = y; s.sorotBab();
+      });
+    }, { passive: true });
     this.renderView(); this.renderCart();
+  };
+  P.sorotBab = function () {
+    var area = $('#tplArea', this.root), utama = $('#cMain', this.root); if (!area || !utama || area.getAttribute('data-mode') !== 'bab') return;
+    var batas = utama.getBoundingClientRect().top + 140, bab = $$('[id^="bab-"]', area), aktif = bab.length ? bab[0].id.slice(4) : null;
+    bab.forEach(function (b) { if (b.getBoundingClientRect().top <= batas) aktif = b.id.slice(4); });
+    if (aktif === this._babAktif) return; this._babAktif = aktif;
+    $$('[data-aksi="kat"]', this.root).forEach(function (btn) {
+      var on = btn.getAttribute('data-id') === aktif; btn.classList.toggle('on', on);
+      var bar = btn.parentNode; if (on && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: Math.max(0, btn.offsetLeft - 24), behavior: 'smooth' });
+    });
   };
   function hexRgb(h) { h = String(h || '#F5903D').replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
   function rgbHex(a) { return '#' + a.map(function (x) { return ('0' + Math.max(0, Math.min(255, Math.round(x))).toString(16)).slice(-2); }).join(''); }

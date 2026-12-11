@@ -1,10 +1,10 @@
 /* QRder — service worker. Aset statis: cache dulu + segarkan di latar. Navigasi: jaringan dulu, cadangan offline.
  * Permintaan ke Google Apps Script (API) TIDAK PERNAH di-cache. Naikkan VERSI setiap rilis. */
-var VERSI = 'qrder-1.0.4';
-var INTI = ['./', './index.html', './manifest.webmanifest', './css/app.css?v=1.0.4', './css/pelanggan.css?v=1.0.4', './css/templat.css?v=1.0.4',
-  './js/config.js?v=1.0.4', './js/ikon.js?v=1.0.4', './js/dasar.js?v=1.0.4', './js/api.js?v=1.0.4', './js/utama.js?v=1.0.4',
-  './js/logika/skema.js?v=1.0.4', './js/logika/inti.js?v=1.0.4', './js/logika/harga.js?v=1.0.4', './js/logika/ai-cadangan.js?v=1.0.4',
-  './js/templat.js?v=1.0.4', './js/pelanggan.js?v=1.0.4', './js/staf.js?v=1.0.4', './js/kasir.js?v=1.0.4', './icons/icon-192.png', './icons/icon.svg'];
+var VERSI = 'qrder-1.0.5';
+var INTI = ['./', './index.html', './manifest.webmanifest', './css/app.css?v=1.0.5', './css/pelanggan.css?v=1.0.5', './css/templat.css?v=1.0.5',
+  './js/config.js?v=1.0.5', './js/ikon.js?v=1.0.5', './js/dasar.js?v=1.0.5', './js/api.js?v=1.0.5', './js/utama.js?v=1.0.5',
+  './js/logika/skema.js?v=1.0.5', './js/logika/inti.js?v=1.0.5', './js/logika/harga.js?v=1.0.5', './js/logika/ai-cadangan.js?v=1.0.5',
+  './js/templat.js?v=1.0.5', './js/pelanggan.js?v=1.0.5', './js/staf.js?v=1.0.5', './js/kasir.js?v=1.0.5', './icons/icon-192.png', './icons/icon.svg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSI).then(function (c) { return Promise.all(INTI.map(function (u) { return c.add(u).catch(function () { }); })); }));

@@ -10,6 +10,7 @@
   function emoKat(k) { return EMO_KAT[k.ikon] || '🍽️'; }
   function perluDetail(c, p) { return (p.grup || []).length > 0; }
   function habis(p) { return p.status !== 'aktif'; }
+  function kicker(p, kelas) { var l = (p.label || []).slice(0, 2); return l.length ? '<span class="' + kelas + '">' + l.map(esc).join(' · ') + '</span>' : ''; }
   function tombolPlus(c, p, kelas) {
     return '<button class="' + (kelas || 'btn btn-ikon') + '" data-aksi="tambah" data-id="' + p.id + '"' + (perluDetail(c, p) ? ' data-detail' : '') + (habis(p) ? ' disabled' : '') + ' aria-label="Tambah ' + esc(p.nama) + '">' + ik('plus', 20) + '</button>';
   }
@@ -58,7 +59,7 @@
       var tab = '<nav class="mn-tab">' + c.kategori.map(function (k, i) { return '<button data-aksi="kat" data-id="' + k.id + '" class="' + (i === 0 ? 'on' : '') + '">' + esc(k.nama) + '</button>'; }).join('') + '</nav>';
       var isi = (c.cari ? [{ k: { id: 'cari', nama: 'Hasil pencarian' }, produk: c.produk }] : c.perKat).map(function (x) {
         return '<section class="mn-bab" id="bab-' + x.k.id + '"><h2>' + esc(x.k.nama) + '</h2>' + x.produk.map(function (p) {
-          return '<div class="mn-baris' + (habis(p) ? ' habis-saja' : '') + '"><div class="grow" data-aksi="detail" data-id="' + p.id + '"><b>' + esc(p.nama) + (habis(p) ? ' <span class="badge bd-habis">Habis</span>' : '') + '</b>' +
+          return '<div class="mn-baris' + (habis(p) ? ' habis-saja' : '') + '"><div class="grow" data-aksi="detail" data-id="' + p.id + '">' + kicker(p, 't-kicker') + '<b>' + esc(p.nama) + (habis(p) ? ' <span class="badge bd-habis">Habis</span>' : '') + '</b>' +
             '<p class="t-desk dua-baris">' + esc(p.desk) + '</p><span class="mn-harga">' + c.hargaHtml(p) + '</span></div>' +
             '<div class="mn-foto" data-aksi="detail" data-id="' + p.id + '">' + c.foto(p) + '</div>' + tombolPlus(c, p, 'mn-plus') + '</div>';
         }).join('') + '</section>';
@@ -94,7 +95,7 @@
       }).join('') + '</div>';
       return blok + bagian(c, function (list, judul) {
         return (judul ? '<h3 class="c-kat-judul">' + esc(judul) + '</h3>' : '') + '<div class="cf-grid">' + list.map(function (p) {
-          return '<article class="cf-kartu' + (habis(p) ? ' habis-saja' : '') + '" style="background:' + (warna[p.kat] || '#FFF1B8') + '"><div class="foto cf-foto" data-aksi="detail" data-id="' + p.id + '">' + c.labelHtml(p) + c.foto(p) + '</div>' +
+          return '<article class="cf-kartu' + (habis(p) ? ' habis-saja' : '') + '" style="background:' + (warna[p.kat] || '#FFF1B8') + '"><div class="foto cf-foto" data-aksi="detail" data-id="' + p.id + '">' + c.foto(p) + '</div>' + c.labelHtml(p) +
             '<h3 data-aksi="detail" data-id="' + p.id + '">' + esc(p.nama) + '</h3><p class="t-desk dua-baris">' + esc(p.desk) + '</p><div class="row antara"><b class="tnum">' + c.hargaHtml(p) + '</b>' + tombolPlus(c, p, 'cf-plus') + '</div></article>';
         }).join('') + '</div>';
       });
@@ -110,7 +111,7 @@
       return nav + (c.cari ? [{ k: { id: 'cari', nama: 'Hasil pencarian' }, produk: c.produk }] : c.perKat).map(function (x) {
         return '<section class="cl-bab" id="bab-' + x.k.id + '"><h2><span>~ ' + esc(x.k.nama) + ' ~</span></h2>' + x.produk.map(function (p) {
           return '<div class="cl-baris' + (habis(p) ? ' habis-saja' : '') + '">' + (p.foto ? '<div class="cl-foto" data-aksi="detail" data-id="' + p.id + '">' + c.foto(p) + '</div>' : '') +
-            '<div class="grow"><div class="cl-garis" data-aksi="detail" data-id="' + p.id + '"><b>' + esc(p.nama) + '</b><i></i><span class="tnum">' + c.hargaHtml(p) + '</span></div>' +
+            '<div class="grow">' + kicker(p, 't-kicker') + '<div class="cl-garis" data-aksi="detail" data-id="' + p.id + '"><b>' + esc(p.nama) + '</b><i></i><span class="tnum">' + c.hargaHtml(p) + '</span></div>' +
             '<p class="t-desk">' + esc(p.desk) + (habis(p) ? ' — <b>habis</b>' : '') + '</p></div>' + tombolPlus(c, p, 'cl-plus') + '</div>';
         }).join('') + '</section>';
       }).join('') + '<p class="cl-kaki">❦</p>';
@@ -144,9 +145,8 @@
       var bab = (c.cari ? [{ k: { id: 'cari', nama: 'Hasil pencarian' }, produk: c.produk }] : c.perKat).map(function (x, bi) {
         return '<section class="ed-bab" id="bab-' + x.k.id + '"><h2><i>Bab ' + (bi + 1) + '</i>' + esc(x.k.nama) + '</h2><div class="ed-susun">' + x.produk.map(function (p, i) {
           var besar = i % 3 === 0;
-          return '<article class="ed-item ' + (besar ? 'besar' : 'kecil') + (habis(p) ? ' habis-saja' : '') + '"><div class="foto" data-aksi="detail" data-id="' + p.id + '">' + c.foto(p) + '</div><div class="ed-teks">' +
-            '<h3 data-aksi="detail" data-id="' + p.id + '">' + esc(p.nama) + '</h3><p class="t-desk">' + esc(p.desk) + '</p><div class="row antara"><span class="ed-harga">' + c.hargaHtml(p) + (habis(p) ? ' · Habis' : '') + '</span>' + tombolPlus(c, p, 'ed-plus') + '</div></div></article>' +
-            (besar && i === 0 && p.desk ? '<blockquote class="ed-kutip">“' + esc(String(p.desk).split('.')[0]) + '.”</blockquote>' : '');
+          return '<article class="ed-item ' + (besar ? 'besar' : 'kecil') + (habis(p) ? ' habis-saja' : '') + '"><div class="foto" data-aksi="detail" data-id="' + p.id + '">' + c.foto(p) + '</div><div class="ed-teks">' + kicker(p, 'ed-kicker') +
+            '<h3 data-aksi="detail" data-id="' + p.id + '">' + esc(p.nama) + '</h3><p class="t-desk">' + esc(p.desk) + '</p><div class="row antara"><span class="ed-harga">' + c.hargaHtml(p) + (habis(p) ? ' · Habis' : '') + '</span>' + tombolPlus(c, p, 'ed-plus') + '</div></div></article>';
         }).join('') + '</div></section>';
       }).join('');
       return heroHtml + toc + bab;

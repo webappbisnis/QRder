@@ -60,7 +60,7 @@
 .pr-baris { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .pr-baris h3 { font-size: 24px; line-height: 30px; font-weight: 500; cursor: pointer; }
 .pr-harga { font-family: 'Playfair Display', Georgia, serif; font-size: 22px; color: var(--primary); font-variant-numeric: lining-nums; }
-.pr-harga .coret { color: var(--text-muted); }
+.pr-harga .coret { color: var(--text-muted); font-size: 16px; margin-right: 8px; }
 .pr-item p { color: var(--text-muted); font-style: italic; }
 .pr-label { flex: 1; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--primary); }
 .pr-tambah { border: 1px solid var(--primary); background: transparent; color: var(--primary); height: 40px; padding: 0 18px; border-radius: 2px; text-transform: uppercase; letter-spacing: .14em; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
@@ -83,7 +83,7 @@
 .cf-kartu { border-radius: 22px; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 0 rgba(0, 0, 0, .06); }
 .cf-kartu .row { margin-top: auto; }
 .cf-foto { margin: -18px 10px 4px; border-radius: 50%; aspect-ratio: 1; border: 4px solid #fff; box-shadow: 0 6px 14px rgba(0, 0, 0, .12); cursor: pointer; }
-.cf-foto .lbl { top: 50%; left: -10px; }
+.cf-kartu > .lbl { position: static; margin: 0 0 -2px; }        /* label di bawah foto bulat, tidak terpotong lingkaran */
 .cf-kartu h3 { font-weight: 800; font-size: 16px; line-height: 20px; cursor: pointer; }
 .cf-kartu p { font-size: 12px; line-height: 17px; color: #6A5560; }
 .cf-plus { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #3B2A33; color: #fff; display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0, 0, 0, .18); }
@@ -176,5 +176,11 @@
 .mc-plus-wrap .coret, .cf-kartu .row > b.tnum .coret, .ed-teks .ed-harga .coret { margin: 0 0 1px; font-size: 12px; }
 .cf-kartu .row, .ed-teks .row { gap: 8px; flex-wrap: nowrap; }
 .cf-plus, .ed-plus { flex-shrink: 0; }
-.cl-garis span { text-align: right; }
-.cl-garis span .coret { display: block; margin: 0; font-weight: 400; }
+.cl-garis span { text-align: right; white-space: nowrap; }
+.cl-garis b { min-width: 0; }
+.cl-garis span .coret { font-size: 12px; font-weight: 400; margin-right: 6px; }
+
+/* label teks kecil di atas nama (Minimalist, Classic) */
+.t-kicker { display: block; font-size: 10.5px; line-height: 14px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--accent-strong); margin-bottom: 4px; }
+.tpl-classic .t-kicker { letter-spacing: .04em; text-transform: none; font-style: italic; font-weight: 500; font-size: 13px; color: var(--primary); }
+.ed-teks .ed-kicker { display: block; margin-bottom: -2px; }

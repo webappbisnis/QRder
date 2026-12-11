@@ -61,25 +61,56 @@
       T('product.reorder', { ids: ids }).then(function () { toast('Urutan menu disimpan.', 'ok', 1800); segarkanBoot(); }).catch(function (er) { galatToast(er); ulang(); });
     };
     var simpanTunda = debounce(function (tb) { simpanUrutan(idsDom(tb)); }, 700);
-    var seret = null;
+    /* Seret gaya Lynk: baris yang diseret melayang mengikuti jari/kursor, baris lain bergeser halus membuka celah
+     * di posisi tujuan, lalu baris "mendarat" di celah itu. DOM baru diubah saat dilepas, jadi tidak ada lompatan. */
+    var seret = null, LAJU = 'transform .22s cubic-bezier(.2, .8, .2, 1)';
+    var aturGeser = function () {
+      var s = seret, dy = s.yKini - s.yAwal, tengah = s.atas[s.i] + dy + s.tinggi[s.i] / 2, tuju = s.i;
+      s.baris.forEach(function (r, j) {
+        if (j === s.i) return;
+        var c = s.atas[j] + s.tinggi[j] / 2, geser = 0;
+        if (j > s.i && tengah > c) { geser = -s.tinggi[s.i]; tuju = Math.max(tuju, j); }
+        else if (j < s.i && tengah < c) { geser = s.tinggi[s.i]; tuju = Math.min(tuju, j); }
+        if (r._geser !== geser) { r._geser = geser; r.style.transform = geser ? 'translateY(' + geser + 'px)' : ''; }
+      });
+      s.tuju = tuju;
+      s.tr.style.transform = 'translateY(' + dy + 'px) scale(1.015)';
+    };
+    var gulirTepi = function () {                       // gulir otomatis saat diseret mendekati tepi layar
+      if (!seret) return;
+      var y = seret.yLayar, v = y < 90 ? -Math.ceil((90 - y) / 5) : y > W.innerHeight - 90 ? Math.ceil((y - W.innerHeight + 90) / 5) : 0;
+      if (v) { W.scrollBy(0, v); seret.yKini = seret.yLayar + W.scrollY; aturGeser(); }
+      seret.raf = requestAnimationFrame(gulirTepi);
+    };
     el.addEventListener('pointerdown', function (e) {
-      var h = e.target.closest('[data-geser]'); if (!h || e.button > 0) return;
+      var h = e.target.closest('[data-geser]'); if (!h || e.button > 0 || seret) return;
       e.preventDefault();
-      var tr = h.closest('tr'), tb = tr.parentNode;
-      seret = { tr: tr, tb: tb, awal: idsDom(tb).join(), id: e.pointerId };
-      tr.classList.add('diseret'); try { h.setPointerCapture(e.pointerId); } catch (x) { }
+      var tr = h.closest('tr'), tb = tr.parentNode, baris = $$('tr[data-id]', tb), kotak = baris.map(function (r) { return r.getBoundingClientRect(); });
+      seret = { tr: tr, tb: tb, id: e.pointerId, baris: baris, i: baris.indexOf(tr), yAwal: e.clientY + W.scrollY, yKini: e.clientY + W.scrollY, yLayar: e.clientY,
+        atas: kotak.map(function (k) { return k.top + W.scrollY; }), tinggi: kotak.map(function (k) { return k.height; }) };
+      seret.tuju = seret.i;
+      baris.forEach(function (r) { r._geser = 0; r.style.transition = r === tr ? 'none' : LAJU; });
+      tb.classList.add('sedang-seret'); tr.classList.add('diseret'); document.body.classList.add('menyeret');
+      try { h.setPointerCapture(e.pointerId); } catch (x) { }
+      seret.raf = requestAnimationFrame(gulirTepi);
     });
     el.addEventListener('pointermove', function (e) {
       if (!seret || e.pointerId !== seret.id) return;
-      var lain = $$('tr[data-id]', seret.tb).filter(function (r) { return r !== seret.tr; }), sebelum = null;
-      for (var i = 0; i < lain.length; i++) { var b = lain[i].getBoundingClientRect(); if (e.clientY < b.top + b.height / 2) { sebelum = lain[i]; break; } }
-      if (sebelum !== seret.tr.nextElementSibling) seret.tb.insertBefore(seret.tr, sebelum);
-      if (e.clientY < 70) W.scrollBy(0, -12); else if (e.clientY > W.innerHeight - 70) W.scrollBy(0, 12);
+      seret.yLayar = e.clientY; seret.yKini = e.clientY + W.scrollY; aturGeser();
     });
     var lepas = function (e) {
       if (!seret || e.pointerId !== seret.id) return;
-      var s = seret; seret = null; s.tr.classList.toggle('diseret', false);
-      if (idsDom(s.tb).join() !== s.awal) simpanUrutan(idsDom(s.tb));
+      var s = seret, jarak = 0, k; seret = null; cancelAnimationFrame(s.raf);
+      if (s.tuju > s.i) for (k = s.i + 1; k <= s.tuju; k++) jarak += s.tinggi[k];
+      else for (k = s.tuju; k < s.i; k++) jarak -= s.tinggi[k];
+      s.tr.style.transition = LAJU; s.tr.style.transform = 'translateY(' + jarak + 'px)';      // mendarat tepat di celah
+      setTimeout(function () {
+        s.baris.forEach(function (r) { r.style.transition = 'none'; r.style.transform = ''; r._geser = 0; });
+        if (s.tuju !== s.i) s.tb.insertBefore(s.tr, s.tuju > s.i ? s.baris[s.tuju].nextElementSibling : s.baris[s.tuju]);
+        s.tb.classList.remove('sedang-seret'); s.tr.classList.remove('diseret'); document.body.classList.remove('menyeret');
+        void s.tb.offsetHeight; s.baris.forEach(function (r) { r.style.transition = ''; });
+        if (s.tuju !== s.i) simpanUrutan(idsDom(s.tb));
+      }, 220);
     };
     el.addEventListener('pointerup', lepas); el.addEventListener('pointercancel', lepas);
     el.addEventListener('keydown', function (e) {

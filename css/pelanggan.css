@@ -61,8 +61,9 @@
 .c-bnav button.on { color: var(--text); font-weight: 600; }
 .c-bnav button.on .ik-w { background: var(--accent-soft); color: var(--primary); }
 .c-bnav .bdg { position: absolute; top: 2px; left: calc(50% + 8px); min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; }
-.c-ai-fab { position: sticky; bottom: 140px; z-index: 11; align-self: center; margin: -8px 0 8px; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--accent); box-shadow: var(--sh-panel); font-weight: 600; color: var(--text); }
+.c-ai-fab { position: sticky; bottom: 140px; z-index: 11; align-self: flex-end; margin: -8px 16px 8px 0; transition: transform .25s var(--ease), opacity .25s var(--ease); display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--accent); box-shadow: var(--sh-panel); font-weight: 600; color: var(--text); }
 .c-ai-fab .ik { color: var(--accent-strong); }
+.c-ai-fab.ciut { transform: translateY(18px) scale(.92); opacity: 0; pointer-events: none; }
 .c-ai-fab.tanpa-cart { bottom: 84px; }
 
 /* sidebar & ringkasan (tablet/desktop) */
@@ -124,7 +125,7 @@
 .dp-foto { margin: 8px 8px 4px; border-radius: 18px; aspect-ratio: 4/3; overflow: hidden;      /* bingkai: cincin warna panel + garis tipis + bayangan lembut */
   box-shadow: 0 0 0 7px var(--bg-panel), 0 0 0 8px var(--border), 0 14px 30px rgba(60, 35, 20, .16); }
 .tpl-premium .dp-foto { box-shadow: 0 0 0 7px #2A2520, 0 0 0 8px #4A4034, 0 14px 30px rgba(0, 0, 0, .45); }
-.dp-foto .ph { font-size: 80px; }
+.dp-foto .ph { font-size: clamp(56px, 32cqi, 120px); }
 .grup-addon { border: 1px solid var(--border); border-radius: var(--r-card); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .grup-addon.salah { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(194, 65, 45, .12); }
 .grup-addon .gh { display: flex; align-items: center; gap: 8px; }
