@@ -199,6 +199,22 @@ QR.aksi('category.reorder', { peran: ['owner'], tulis: true }, function (ctx, p)
     QR.naikkanKatalog(ctx); return { ok: true };
   });
 });
+/* Urutan menu (seret di tabel Produk). ids = menu satu kategori dalam urutan baru; menu itu bertukar posisi di antara
+ * slot miliknya sendiri, menu lain tidak bergeser. Seluruh urutan dinomori ulang 1..N agar tidak ada nilai kembar. */
+QR.aksi('product.reorder', { peran: ['owner'], tulis: true }, function (ctx, p) {
+  var ids = [], dipilih = {};
+  (p.ids || []).forEach(function (id) { id = String(id); if (!dipilih[id]) { dipilih[id] = 1; ids.push(id); } });
+  if (ids.length < 2 || ids.length > 500) throw QR.galat('VALIDATION', 'Urutan menu tidak valid.');
+  return ctx.kunci(function () {
+    var semua = ctx.db.all('Produk').slice().sort(function (a, b) { return QR.n(a.urutan) - QR.n(b.urutan) || (a.nama < b.nama ? -1 : 1); }), peta = {};
+    semua.forEach(function (x) { peta[x.id_produk] = x; });
+    if (ids.some(function (id) { return !peta[id]; })) throw QR.galat('NOT_FOUND', 'Ada menu yang tidak ditemukan. Muat ulang halaman.');
+    var k = 0, n = 0, baru = semua.map(function (x) { return dipilih[x.id_produk] ? peta[ids[k++]] : x; });
+    baru.forEach(function (x, i) { if (QR.n(x.urutan) !== i + 1) { ctx.db.update('Produk', x.id_produk, { urutan: i + 1 }); n++; } });
+    if (n) { QR.naikkanKatalog(ctx); QR.catat(ctx, 'ubah_menu', 'urutan', null, { menu: ids.length }); }
+    return { diubah: n };
+  });
+});
 QR.aksi('addon.list', { peran: ['owner'], cache: true }, function (ctx) {
   var pakai = {}; ctx.db.all('Produk').forEach(function (p) { if (p.status !== 'nonaktif') QR.daftar(p.grup_addon).forEach(function (g) { (pakai[g] = pakai[g] || []).push(p.id_produk); }); });
   var opsi = ctx.db.all('OpsiAddOn');

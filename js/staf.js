@@ -131,6 +131,8 @@
       var b = Sesi.boot, st = b && b.outlet && b.outlet.status, el = $('#pitaAtas'); if (!el) return;
       var h = '';
       if (st && st.pengingat && Sesi.me.peran === 'owner') h += '<div class="banner warn" style="width:100%;margin-bottom:16px">' + ik('kalender', 18) + '<span class="grow">Langganan outlet berakhir ' + tgl(st.aktif_sampai) + '. Bayar di QRder Billing agar layanan tidak terkunci.</span><a class="btn btn-secondary btn-sm" href="#/langganan">Bayar Sekarang</a></div>';
+      if (!W.MODE_DEMO && b && (Sesi.me.peran === 'owner' || Sesi.me.peran === 'superadmin') && (b.server_versi || '') !== QR.VERSI)      // Apps Script tertinggal dari frontend
+        h += '<div class="banner warn" style="width:100%;margin-bottom:16px">' + ik('peringatan', 18) + '<span class="grow"><b>Kode server belum diperbarui.</b> Apps Script masih versi ' + esc(b.server_versi || 'lama') + ', aplikasi versi ' + esc(QR.VERSI) + '. Tempel berkas backend terbaru, lalu <b>Deploy → Kelola deployment → Versi baru</b>.</span></div>';
       if (W.MODE_DEMO) h += '<div class="banner info" style="width:100%;margin-bottom:16px">' + ik('info', 18) + '<span class="grow"><b>Mode demo.</b> Data contoh tersimpan di browser ini. AI disimulasikan tanpa internet.</span><button class="btn btn-secondary btn-sm" data-reset-demo>Reset demo</button></div>';
       el.innerHTML = h;
       var r = $('[data-reset-demo]', el); if (r) r.onclick = function () { Modal.tanya('Reset data demo?', 'Semua data contoh dikembalikan ke awal.', { ya: 'Reset', bahaya: true }).then(function (y) { if (y) { QRDemo.reset(); Sesi.hapus(); location.hash = '#/masuk'; location.reload(); } }); };

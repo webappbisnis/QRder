@@ -62,7 +62,7 @@ QR.aksi('auth.login', { publik: true, tulis: true }, function (ctx, p) {
 QR.aksi('auth.boot', { peran: ['superadmin', 'owner', 'kasir', 'dapur'], bolehTerkunci: true }, function (ctx) {
   var u = ctx.u, me = { id: u.u, nama: u.n, peran: u.r, outlet: u.o };
   if (u.r === 'superadmin') {
-    return { me: me, menu: QR.auth.menuPeran('superadmin'), ringkasan: QR.admin.ringkasan(ctx), sistem: QR.admin.sistem(ctx) };
+    return { me: me, menu: QR.auth.menuPeran('superadmin'), ringkasan: QR.admin.ringkasan(ctx), sistem: QR.admin.sistem(ctx), server_versi: QR.VERSI };
   }
   var o = ctx.outlet, s = QR.set(ctx), st = ctx.status;
   if (st.kode !== 'terkunci') QR.tugas.harianBila(ctx);       // cadangan bila pemicu malam belum berjalan
@@ -71,7 +71,8 @@ QR.aksi('auth.boot', { peran: ['superadmin', 'owner', 'kasir', 'dapur'], bolehTe
     menu: st.kode === 'terkunci' ? ['langganan'] : QR.auth.menuPeran(u.r),
     outlet: { id: o.id_outlet, nama: s.nama_usaha || o.nama, alamat: s.alamat || o.alamat, telepon: s.telepon || o.telepon, logo: QR.urlFoto(s.logo_file_id, 200), status: st },
     set: QR.menu.setStaf(ctx),
-    sistem: { harga: QR.admin.harga(ctx), nama_layanan: 'QRder' }
+    sistem: { harga: QR.admin.harga(ctx), nama_layanan: 'QRder' },
+    server_versi: QR.VERSI
   };
   if (st.kode === 'terkunci') return hasil;
   hasil.katalog = QR.menu.katalog(ctx, { staf: true, hpp: u.r === 'owner' });

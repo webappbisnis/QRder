@@ -4,6 +4,8 @@
 .mc-kartu .mc-nama .mc-harga { display: none; }
 .mc-kartu .mc-nama h3 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mc-plus-wrap .mc-harga { font-size: 14px; }
+.mc-kartu .mc-plus-wrap { gap: 8px; }
+.mc-kartu .mc-plus-wrap .btn-ikon { flex-shrink: 0; }
 @container cust (min-width: 768px) {
   .mc-kartu .mc-nama { flex-direction: column; align-items: flex-start; gap: 2px; }   /* nama boleh 2 baris, harga di bawahnya */
   .mc-kartu .mc-nama .mc-harga { display: inline; }
@@ -168,3 +170,11 @@
 .tpl-premium .c-banner-img, .tpl-classic .c-banner-img { border-radius: 4px; box-shadow: none; border: 1px solid var(--border); }
 .tpl-editorial .c-banner-img, .tpl-minimalist .c-banner-img { border-radius: 0; box-shadow: none; }
 .tpl-colorful .c-banner-img { border-radius: 22px; border: 4px solid #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, .06); }
+
+/* harga promo di kartu sempit: harga lama (coret) di atas harga promo agar tombol + tetap di dalam kartu */
+.mc-plus-wrap .mc-harga, .cf-kartu .row > b.tnum, .ed-teks .ed-harga { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.2; min-width: 0; }
+.mc-plus-wrap .coret, .cf-kartu .row > b.tnum .coret, .ed-teks .ed-harga .coret { margin: 0 0 1px; font-size: 12px; }
+.cf-kartu .row, .ed-teks .row { gap: 8px; flex-wrap: nowrap; }
+.cf-plus, .ed-plus { flex-shrink: 0; }
+.cl-garis span { text-align: right; }
+.cl-garis span .coret { display: block; margin: 0; font-weight: 400; }

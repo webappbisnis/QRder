@@ -83,7 +83,7 @@
 
   /* ---------------- AI simulasi (tanpa Gemini) */
   var aiDemo = {
-    daftarModel: function (key) { return /^AIza[0-9A-Za-z_\-]{20,}$/.test(key) ? { ok: true, models: ['gemini-pro-latest', 'gemini-flash-latest'] } : { ok: false, status: 400, models: [] }; },
+    daftarModel: function (key) { return /^(AIza|AQ\.)[\x21-\x7E]{26,}$/.test(key) ? { ok: true, models: ['gemini-pro-latest', 'gemini-flash-latest'] } : { ok: false, status: 400, models: [] }; },
     generate: function (o) {
       var prod = [], kat = {};
       String(o.system).split('\n').forEach(function (b) {

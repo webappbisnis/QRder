@@ -4,6 +4,9 @@
   'use strict';
   function segarkanBoot() { return Router.muatBoot().catch(function () { }); }
   function fotoKecil(p) { return '<span class="foto" style="width:48px;aspect-ratio:1;border-radius:10px;display:block">' + fotoHtml(p) + '</span>'; }
+  var GRIP = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/><circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/></g></svg>';
+  /* Susun ulang daftar lokal: menu dalam ids bertukar posisi di antara slot miliknya (sama seperti server). */
+  function urutkanLokal(arr, ids) { var set = {}, peta = {}, k = 0; ids.forEach(function (id) { set[id] = 1; }); arr.forEach(function (p) { if (set[p.id]) peta[p.id] = p; }); for (var i = 0; i < arr.length; i++) if (set[arr[i].id]) arr[i] = peta[ids[k++]]; }
 
   /* ================================================================== PRODUK & STOK */
   Router.daftar('produk', {
@@ -31,13 +34,15 @@
       '<select class="input" name="status" style="width:auto"><option value="">Semua status</option><option value="aktif">Tersedia</option><option value="habis">Habis</option><option value="nonaktif">Nonaktif</option></select>' +
       '<button class="btn btn-primary kanan" data-baru>' + ik('plus', 18) + 'Tambah Produk</button></div><div id="tbl"></div>';
     $('[name=kat]', el).value = f.kat; $('[name=status]', el).value = f.status;
+    var bisaGeser = function () { return !!f.kat && !f.q && !f.status; };
     var gambar = function () {
-      var q = QR.normal(f.q), list = d.produk.filter(function (p) { return (!f.kat || p.kat === f.kat) && (!f.status || p.status === f.status) && (!q || QR.normal(p.nama).indexOf(q) >= 0); });
+      var q = QR.normal(f.q), list = d.produk.filter(function (p) { return (!f.kat || p.kat === f.kat) && (!f.status || p.status === f.status) && (!q || QR.normal(p.nama).indexOf(q) >= 0); }), geser = bisaGeser();
       $('#tbl', el).innerHTML = !d.produk.length ? '<div class="card kosong">' + ilus('cangkir') + '<b>Belum ada produk.</b><span>Tambahkan menu pertamamu.</span><button class="btn btn-primary" data-baru>' + ik('plus', 18) + 'Tambah Produk</button></div>' :
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Foto</th><th>Nama</th><th>Kategori</th><th class="ang">Harga Jual</th><th class="ang">HPP</th><th class="ang">Margin</th><th class="ang">Stok</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+        '<p class="kecil muted" style="margin:-6px 0 10px;display:flex;gap:6px;align-items:center">' + GRIP + (geser ? 'Seret pegangan ini untuk mengubah urutan. Menu paling atas tampil pertama di halaman pelanggan, cocok untuk menu promo.' : 'Pilih satu kategori untuk mengatur urutan menu dengan cara diseret.') + '</p>' +
+        '<div class="tbl-wrap"><table class="tbl tbl-urut"><thead><tr><th class="sel-geser"><span class="sr">Urutan</span></th><th>Foto</th><th>Nama</th><th>Kategori</th><th class="ang">Harga Jual</th><th class="ang">HPP</th><th class="ang">Margin</th><th class="ang">Stok</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
         list.map(function (p) {
           var h = p.promo && p.promo < p.harga ? p.promo : p.harga, mg = h ? Math.round((h - p.hpp) / h * 100) : 0, wm = mg >= 50 ? 'var(--success)' : mg >= 30 ? 'var(--warning)' : 'var(--danger)';
-          return '<tr><td>' + fotoKecil(p) + '</td><td><b>' + esc(p.nama) + '</b><div class="row wrap" style="gap:4px;margin-top:2px">' + p.label.map(function (l) { return '<span class="badge bd-netral">' + esc(l) + '</span>'; }).join('') + '</div></td><td>' + esc(namaKat[p.kat] || '–') + '</td>' +
+          return '<tr data-id="' + p.id + '"><td class="sel-geser">' + (geser ? '<button type="button" class="pegangan" data-geser aria-label="Seret untuk mengubah urutan ' + esc(p.nama) + ' (atau tekan panah atas/bawah)">' + GRIP + '</button>' : '<span class="pegangan mati" title="Pilih satu kategori untuk mengatur urutan">' + GRIP + '</span>') + '</td><td>' + fotoKecil(p) + '</td><td><b>' + esc(p.nama) + '</b><div class="row wrap" style="gap:4px;margin-top:2px">' + p.label.map(function (l) { return '<span class="badge bd-netral">' + esc(l) + '</span>'; }).join('') + '</div></td><td>' + esc(namaKat[p.kat] || '–') + '</td>' +
             '<td class="ang">' + (p.promo ? '<span class="coret">' + rp(p.harga) + '</span><br>' + rp(p.promo) : rp(p.harga)) + '</td><td class="ang">' + rp(p.hpp) + '</td><td class="ang tebal" style="color:' + wm + '">' + mg + '%</td>' +
             '<td class="ang">' + (p.lacak ? (p.stok <= p.stok_min ? '<span style="color:var(--warning)">' + ik('peringatan', 14) + '</span> ' : '') + p.stok : '<span class="muted">–</span>') + '</td>' +
             '<td>' + (p.status === 'nonaktif' ? '<span class="badge bd-nonaktif">Nonaktif</span>' : '<label class="saklar"><input type="checkbox" data-ket="' + p.id + '"' + (p.status === 'aktif' ? ' checked' : '') + '><i></i><span class="kecil">' + (p.status === 'aktif' ? 'Tersedia' : 'Habis') + '</span></label>') + '</td>' +
@@ -48,6 +53,41 @@
     el.addEventListener('change', function (e) {
       if (e.target.name === 'kat' || e.target.name === 'status') { f[e.target.name] = e.target.value; gambar(); }
       var c = e.target.closest('[data-ket]'); if (c) T('product.setAvailability', { id: c.getAttribute('data-ket'), status: c.checked ? 'aktif' : 'habis' }).then(function () { toast('Status diperbarui.', 'ok'); segarkanBoot(); ulang(); }).catch(function (er) { c.checked = !c.checked; galatToast(er); });
+    });
+    /* Seret urutan (mouse & sentuh) dengan pointer events; panah atas/bawah pada pegangan untuk keyboard. */
+    var idsDom = function (tb) { return $$('tr[data-id]', tb).map(function (r) { return r.getAttribute('data-id'); }); };
+    var simpanUrutan = function (ids) {
+      urutkanLokal(d.produk, ids);
+      T('product.reorder', { ids: ids }).then(function () { toast('Urutan menu disimpan.', 'ok', 1800); segarkanBoot(); }).catch(function (er) { galatToast(er); ulang(); });
+    };
+    var simpanTunda = debounce(function (tb) { simpanUrutan(idsDom(tb)); }, 700);
+    var seret = null;
+    el.addEventListener('pointerdown', function (e) {
+      var h = e.target.closest('[data-geser]'); if (!h || e.button > 0) return;
+      e.preventDefault();
+      var tr = h.closest('tr'), tb = tr.parentNode;
+      seret = { tr: tr, tb: tb, awal: idsDom(tb).join(), id: e.pointerId };
+      tr.classList.add('diseret'); try { h.setPointerCapture(e.pointerId); } catch (x) { }
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!seret || e.pointerId !== seret.id) return;
+      var lain = $$('tr[data-id]', seret.tb).filter(function (r) { return r !== seret.tr; }), sebelum = null;
+      for (var i = 0; i < lain.length; i++) { var b = lain[i].getBoundingClientRect(); if (e.clientY < b.top + b.height / 2) { sebelum = lain[i]; break; } }
+      if (sebelum !== seret.tr.nextElementSibling) seret.tb.insertBefore(seret.tr, sebelum);
+      if (e.clientY < 70) W.scrollBy(0, -12); else if (e.clientY > W.innerHeight - 70) W.scrollBy(0, 12);
+    });
+    var lepas = function (e) {
+      if (!seret || e.pointerId !== seret.id) return;
+      var s = seret; seret = null; s.tr.classList.toggle('diseret', false);
+      if (idsDom(s.tb).join() !== s.awal) simpanUrutan(idsDom(s.tb));
+    };
+    el.addEventListener('pointerup', lepas); el.addEventListener('pointercancel', lepas);
+    el.addEventListener('keydown', function (e) {
+      var h = e.target.closest('[data-geser]'); if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      var tr = h.closest('tr'), tb = tr.parentNode, tuju = e.key === 'ArrowUp' ? tr.previousElementSibling : tr.nextElementSibling;
+      if (!tuju) return;
+      tb.insertBefore(tr, e.key === 'ArrowUp' ? tuju : tuju.nextElementSibling); h.focus(); simpanTunda(tb);
     });
     el.addEventListener('click', function (e) {
       var t;
@@ -193,22 +233,58 @@
       var l = e.target.closest('[data-lacak]'); if (l) { var p = d.produk.filter(function (x) { return x.id === l.getAttribute('data-lacak'); })[0]; if (p) { toast('Nyalakan "Lacak Stok" lalu isi stok awal.', 'info'); formProduk(Object.assign({}, p, { lacak: true }), d, ulang); } }
     };
     if (!lacak.length && sub !== 'riwayat') { isi.innerHTML = '<div class="card kosong">' + ilus('cangkir') + '<b>Belum ada menu yang dilacak stoknya.</b><span>Pilih menu di bawah lalu tekan "Lacak stok".</span></div>' + tabelBebas(); return; }
+    /* Keterangan stok: Habis = 0, Menipis = sampai batas minimum menu (atur di form produk, bawaan 5), Aman = di atasnya. */
+    var ket = function (stok, min) { var k = stok <= 0 ? ['bd-habis', 'Habis'] : stok <= min ? ['bd-warn', 'Menipis'] : ['bd-ok', 'Aman']; return '<span class="badge ' + k[0] + '">' + k[1] + '</span>'; };
+    var legenda = '<p class="kecil muted" style="margin-top:10px">Keterangan: <span class="badge bd-ok">Aman</span> di atas batas minimum · <span class="badge bd-warn">Menipis</span> sama dengan atau di bawah batas minimum (atur per menu di form produk, bawaan 5) · <span class="badge bd-habis">Habis</span> stok 0.</p>';
+    var angkaAtauNull = function (v) { return v === '' || v === null || v === undefined || isNaN(+v) ? null : Math.max(0, Math.floor(+v)); };
+    var selisihTeks = function (c, s) { c.textContent = s === null || !s ? (s === 0 ? '0' : '–') : (s > 0 ? '+' : '') + s; c.style.color = !s ? '' : s > 0 ? 'var(--success)' : 'var(--danger)'; };
     if (sub === 'masuk') {
-      isi.innerHTML = '<form class="card col" style="gap:14px;max-width:560px"><div class="field"><label>Produk</label><select name="id_produk">' + lacak.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nama) + ' (stok ' + p.stok + ')</option>'; }).join('') + '</select></div>' +
-        '<div class="field"><label>Jumlah masuk</label><input name="qty" type="number" min="1" value="10"></div><div class="field"><label>Catatan</label><input name="catatan" placeholder="Contoh: belanja pagi"></div><button class="btn btn-primary" style="align-self:flex-start">Simpan</button></form>';
-      var f = $('form', isi); if (pilihAwal) f.id_produk.value = pilihAwal;
-      f.onsubmit = function (e) { e.preventDefault(); sibuk($('button', f), T('stock.in', dataForm(f))).then(function (r) { toast('Stok masuk disimpan. Stok sekarang ' + r.stok + '.', 'ok'); segarkanBoot(); ulang(); }).catch(function (er) { if (!tampilGalat(f, er)) galatToast(er); }); };
+      isi.innerHTML = '<div class="card"><div class="card-h"><div><h3>Stok Masuk</h3><p>Ubah <b>Stok Saat Ini</b> untuk mengatur stok awal atau koreksi. Isi <b>Stok Masuk</b> untuk barang yang baru datang. Kolom yang tidak diubah tidak disimpan.</p></div></div>' +
+        '<div class="tbl-wrap" style="box-shadow:none"><table class="tbl"><thead><tr><th>Menu</th><th>Kategori</th><th>Stok Saat Ini</th><th>Stok Masuk (+)</th><th class="ang">Stok Akhir</th><th>Keterangan</th></tr></thead><tbody>' + lacak.map(function (p) {
+          return '<tr data-baris="' + p.id + '"><td class="tebal">' + esc(p.nama) + '</td><td>' + esc(namaKat[p.kat] || '–') + '</td>' +
+            '<td><input class="input" style="max-width:110px" type="number" min="0" inputmode="numeric" value="' + p.stok + '" aria-label="Stok saat ini ' + esc(p.nama) + '" data-awal="' + p.id + '" data-asli="' + p.stok + '" data-min="' + p.stok_min + '"></td>' +
+            '<td><input class="input" style="max-width:110px" type="number" min="0" inputmode="numeric" placeholder="0" aria-label="Stok masuk ' + esc(p.nama) + '" data-masuk="' + p.id + '"></td>' +
+            '<td class="ang tebal" data-akhir="' + p.id + '">' + p.stok + '</td><td data-ketm="' + p.id + '">' + ket(p.stok, p.stok_min) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' + legenda +
+        '<div class="row wrap" style="gap:10px;margin-top:14px;align-items:flex-end"><div class="field" style="flex:1;min-width:220px;max-width:420px"><label for="ctMasuk">Catatan (opsional)</label><input id="ctMasuk" placeholder="Contoh: belanja pagi / stok awal"></div>' +
+        '<button class="btn btn-primary" data-simpan-masuk>' + ik('cekBulat', 18) + 'Simpan Stok</button></div></div>' + tabelBebas();
+      var hitungBaris = function (id) {
+        var a = $('[data-awal="' + id + '"]', isi), m = $('[data-masuk="' + id + '"]', isi);
+        var awal = angkaAtauNull(a.value), stok = awal === null ? +a.getAttribute('data-asli') : awal, akhir = stok + (angkaAtauNull(m.value) || 0);
+        $('[data-akhir="' + id + '"]', isi).textContent = akhir;
+        $('[data-ketm="' + id + '"]', isi).innerHTML = ket(akhir, +a.getAttribute('data-min'));
+        $('[data-baris="' + id + '"]', isi).style.background = (awal !== null && awal !== +a.getAttribute('data-asli')) || angkaAtauNull(m.value) ? 'var(--accent-soft)' : '';
+      };
+      isi.addEventListener('input', function (e) { var id = e.target.getAttribute('data-awal') || e.target.getAttribute('data-masuk'); if (id) hitungBaris(id); });
+      if (pilihAwal) { var mi = $('[data-masuk="' + pilihAwal + '"]', isi); if (mi) { mi.scrollIntoView({ block: 'center' }); setTimeout(function () { mi.focus(); }, 60); } }
+      $('[data-simpan-masuk]', isi).onclick = function () {
+        var items = lacak.map(function (p) {
+          var a = $('[data-awal="' + p.id + '"]', isi), m = $('[data-masuk="' + p.id + '"]', isi), awal = angkaAtauNull(a.value), masuk = angkaAtauNull(m.value) || 0;
+          var o = { id_produk: p.id };
+          if (awal !== null && awal !== p.stok) o.awal = awal;
+          if (masuk > 0) o.masuk = masuk;
+          return o.awal !== undefined || o.masuk ? o : null;
+        }).filter(Boolean);
+        if (!items.length) { toast('Belum ada perubahan. Ubah Stok Saat Ini atau isi Stok Masuk.', 'info'); return; }
+        sibuk(this, T('stock.receive', { items: items, catatan: $('#ctMasuk', isi).value })).then(function (r) { toast('Stok ' + r.diubah + ' menu disimpan.', 'ok'); segarkanBoot(); ulang(); }).catch(galatToast);
+      };
     } else if (sub === 'opname') {
-      isi.innerHTML = '<div class="card"><div class="card-h"><div><h3>Menu yang dilacak stoknya (' + lacak.length + ')</h3><p>Isi kolom <b>Stok Fisik</b> hanya untuk menu yang dihitung ulang (stok opname), lalu simpan. Kolom kosong tidak diubah.</p></div></div>' +
-        '<div class="tbl-wrap" style="box-shadow:none"><table class="tbl"><thead><tr><th>Menu</th><th>Kategori</th><th class="ang">Stok Sistem</th><th class="ang">Minimum</th><th>Stok Fisik</th><th class="ang">Selisih</th></tr></thead><tbody>' + lacak.map(function (p) {
-          var tipis = p.stok <= p.stok_min;
-          return '<tr><td class="tebal">' + esc(p.nama) + (p.stok <= 0 ? ' <span class="badge bd-habis">Habis</span>' : tipis ? ' <span class="badge bd-warn">Menipis</span>' : '') + '</td><td>' + esc(namaKat[p.kat] || '–') + '</td><td class="ang tebal">' + p.stok + '</td><td class="ang muted">' + p.stok_min + '</td>' +
-            '<td><input class="input" style="max-width:120px" type="number" min="0" placeholder="–" aria-label="Stok fisik ' + esc(p.nama) + '" data-fisik="' + p.id + '" data-sistem="' + p.stok + '"></td><td class="ang tebal" data-selisih="' + p.id + '">–</td></tr>';
-        }).join('') + '</tbody></table></div><button class="btn btn-primary" style="margin-top:14px" data-opname>Simpan Hasil Hitung</button></div>' + tabelBebas();
-      isi.addEventListener('input', function (e) { var t = e.target; if (!t.hasAttribute('data-fisik')) return; var s = t.value === '' ? null : +t.value - +t.getAttribute('data-sistem'), c = $('[data-selisih="' + t.getAttribute('data-fisik') + '"]', isi); c.textContent = s === null ? '–' : (s > 0 ? '+' : '') + s; c.style.color = !s ? '' : s > 0 ? 'var(--success)' : 'var(--danger)'; });
+      isi.innerHTML = '<div class="card"><div class="card-h"><div><h3>Stok Saat Ini & Hitung Fisik (' + lacak.length + ' menu)</h3><p>Hitung barang yang ada, isi <b>Stok Fisik</b>, lalu simpan. Stok saat ini akan disamakan dengan hasil hitung. Kolom kosong tidak diubah.</p></div></div>' +
+        '<div class="tbl-wrap" style="box-shadow:none"><table class="tbl"><thead><tr><th>Menu</th><th>Kategori</th><th class="ang">Stok Saat Ini</th><th>Stok Fisik</th><th class="ang">Selisih</th><th>Keterangan</th></tr></thead><tbody>' + lacak.map(function (p) {
+          return '<tr><td class="tebal">' + esc(p.nama) + '</td><td>' + esc(namaKat[p.kat] || '–') + '</td><td class="ang tebal">' + p.stok + '</td>' +
+            '<td><input class="input" style="max-width:110px" type="number" min="0" inputmode="numeric" placeholder="–" aria-label="Stok fisik ' + esc(p.nama) + '" data-fisik="' + p.id + '" data-sistem="' + p.stok + '" data-min="' + p.stok_min + '"></td>' +
+            '<td class="ang tebal" data-selisih="' + p.id + '">–</td><td data-keto="' + p.id + '">' + ket(p.stok, p.stok_min) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' + legenda + '<button class="btn btn-primary" style="margin-top:14px" data-opname>Simpan Hasil Hitung</button></div>' + tabelBebas();
+      isi.addEventListener('input', function (e) {
+        var t = e.target; if (!t.hasAttribute('data-fisik')) return;
+        var id = t.getAttribute('data-fisik'), fisik = angkaAtauNull(t.value), sistem = +t.getAttribute('data-sistem');
+        selisihTeks($('[data-selisih="' + id + '"]', isi), fisik === null ? null : fisik - sistem);
+        $('[data-keto="' + id + '"]', isi).innerHTML = ket(fisik === null ? sistem : fisik, +t.getAttribute('data-min'));
+      });
       $('[data-opname]', isi).onclick = function () {
         var items = $$('[data-fisik]', isi).filter(function (i) { return i.value !== ''; }).map(function (i) { return { id_produk: i.getAttribute('data-fisik'), fisik: i.value }; });
-        sibuk(this, T('stock.adjust', { items: items })).then(function (r) { toast(r.diubah + ' produk disesuaikan.', 'ok'); segarkanBoot(); ulang(); }).catch(galatToast);
+        if (!items.length) { toast('Isi Stok Fisik minimal pada satu menu.', 'info'); return; }
+        sibuk(this, T('stock.adjust', { items: items })).then(function (r) { toast(r.diubah ? r.diubah + ' menu disesuaikan.' : 'Stok fisik sama dengan stok saat ini.', 'ok'); segarkanBoot(); ulang(); }).catch(galatToast);
       };
     } else {
       isi.innerHTML = '<div class="sk" style="height:200px"></div>';
@@ -354,7 +430,7 @@
           '<div class="grid2" style="align-items:start;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)"><form class="card col" style="gap:18px" id="fAI">' +
           '<label class="saklar"><input type="checkbox" name="aktif"' + (s.aktif ? ' checked' : '') + (kunciOk ? '' : ' disabled') + '><i></i><b>Aktifkan Asisten AI</b></label>' + (kunciOk ? '' : '<small class="muted" style="margin-top:-12px">Simpan API Key yang lolos Uji Koneksi untuk mengaktifkan.</small>') +
           '<div class="field"><span class="label">API Key Google AI Studio</span>' + (kunciOk ? '<div class="row"><span class="input mono row" style="background:var(--bg-panel)">' + esc(s.key.samar) + '</span><button type="button" class="btn btn-ghost" data-ganti>Ganti</button><button type="button" class="btn btn-ghost bahaya" data-hapus-key>Hapus</button></div>' : '') +
-          '<div class="row" id="areaKey"' + (kunciOk ? ' hidden' : '') + '><input class="input mono" name="key" placeholder="Masukkan API Key Google AI Studio (AIza...)" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-secondary" data-uji>' + ik('petir', 18) + 'Uji Koneksi</button></div>' +
+          '<div class="row" id="areaKey"' + (kunciOk ? ' hidden' : '') + '><input class="input mono" name="key" placeholder="Tempel API Key Google AI Studio (AQ.… atau AIza…)" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-secondary" data-uji>' + ik('petir', 18) + 'Uji Koneksi</button></div>' +
           '<div id="stKey">' + pill(st) + '</div><small>Gunakan API Key dari akun Google AI Studio milik usaha Anda. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Cara membuat API Key</a></small></div>' +
           '<div class="field"><span class="label">Model AI</span><div class="grid2">' + [['pro', 'Gemini Pro', 'Paling cerdas (bawaan)'], ['flash', 'Gemini Flash', 'Lebih hemat & cepat']].map(function (x) { return '<button type="button" class="card" data-model="' + x[0] + '" style="text-align:left;border:1.5px solid ' + (model === x[0] ? 'var(--primary);background:var(--accent-soft)' : 'var(--border)') + ';box-shadow:none"><b>' + x[1] + '</b><div class="kecil muted">' + x[2] + '</div></button>'; }).join('') + '</div><small>Memakai tingkat gratis AI Studio? Gemini Flash lebih jarang terkena batas kuota.</small></div>' +
           '<div class="grid2"><div class="field"><label>Nama Asisten</label><input name="nama" value="' + esc(s.nama) + '" maxlength="40"></div><div class="field"><span class="label">Avatar</span><div class="row"><span class="avatar" id="pvAva">' + (s.avatar ? '<img src="' + esc(s.avatar) + '">' : '☕') + '</span><label class="btn btn-secondary btn-sm">' + ik('unggah', 16) + 'Unggah<input type="file" accept="image/*" hidden data-ava></label></div></div></div>' +

@@ -182,12 +182,16 @@ QR.aksi('ai.warning.dismiss', { peran: ['owner'] }, function (ctx) { QR.env.cach
 
 /* Uji Koneksi: daftar model. Key valid → disimpan. Key tidak pernah dikirim balik ke browser. */
 QR.aksi('ai.key.test', { peran: ['owner'], tulis: true }, function (ctx, p) {
-  var key = String(p.key || '').trim(), tingkat = p.model === 'flash' ? 'flash' : 'pro', simpan = p.simpan !== false;
+  var key = String(p.key || '').replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, ''), tingkat = p.model === 'flash' ? 'flash' : 'pro', simpan = p.simpan !== false;   // buang spasi/baris baru/karakter tak terlihat ikut tersalin
   if (!key) key = QR.ai.key(ctx);
   if (!key) throw QR.galat('VALIDATION', 'Masukkan API Key Google AI Studio.', { key: 'Wajib diisi.' });
-  if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(key)) throw QR.galat('VALIDATION', 'API Key harus diawali "AIza" dan tanpa spasi.', { key: 'Format tidak valid.' });
+  // AI Studio kini membuat "auth key" berawalan AQ. (format lama AIza… tetap didukung). Pemeriksaan di sini hanya menangkap salah salin;
+  // keabsahan key dipastikan oleh Uji Koneksi ke Google.
+  if (/[^\x21-\x7E]/.test(key)) throw QR.galat('VALIDATION', 'API Key berisi karakter yang bukan bagian dari key.', { key: 'Ada karakter asing (mis. "…" dari key yang tersamar). Salin ulang memakai tombol salin di AI Studio.' });
+  if (!/^(AIza|AQ\.)/.test(key)) throw QR.galat('VALIDATION', 'API Key Google AI Studio diawali "AQ." atau "AIza".', { key: 'Harus diawali "AQ." atau "AIza". Salin ulang dari AI Studio.' });
+  if (key.length < 24) throw QR.galat('VALIDATION', 'API Key terlalu pendek.', { key: 'Terlalu pendek, kemungkinan terpotong saat disalin.' });
   var r = QR.env.ai.daftarModel(key);
-  if (!r.ok) return { kode: 'gagal', pesan: 'Koneksi gagal · Periksa kembali API Key Anda', samar: '' };
+  if (!r.ok) return { kode: 'gagal', pesan: 'Koneksi gagal' + (r.status ? ' (HTTP ' + r.status + (r.pesan ? ': ' + r.pesan : '') + ')' : r.pesan ? ' (' + r.pesan + ')' : '') + ' · Periksa kembali API Key Anda', samar: '' };   // alasan dari Google membantu diagnosa
   var model = QR.ai.model(tingkat), pola = tingkat === 'flash' ? /gemini-[\w.]*flash/ : /gemini-[\w.]*pro/;
   var ada = r.models.some(function (m) { return m === model || m === 'models/' + model; }) || (/-latest$/.test(model) && r.models.some(function (m) { return pola.test(m); }));
   var hasil = ada ? { kode: 'ok', pesan: 'Koneksi berhasil · ' + QR.ai.namaModel(tingkat) + ' siap digunakan' }

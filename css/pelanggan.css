@@ -121,7 +121,9 @@
 }
 
 /* detail produk */
-.dp-foto { margin: -8px -20px 0; border-radius: 0; aspect-ratio: 4/3; }
+.dp-foto { margin: 8px 8px 4px; border-radius: 18px; aspect-ratio: 4/3; overflow: hidden;      /* bingkai: cincin warna panel + garis tipis + bayangan lembut */
+  box-shadow: 0 0 0 7px var(--bg-panel), 0 0 0 8px var(--border), 0 14px 30px rgba(60, 35, 20, .16); }
+.tpl-premium .dp-foto { box-shadow: 0 0 0 7px #2A2520, 0 0 0 8px #4A4034, 0 14px 30px rgba(0, 0, 0, .45); }
 .dp-foto .ph { font-size: 80px; }
 .grup-addon { border: 1px solid var(--border); border-radius: var(--r-card); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .grup-addon.salah { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(194, 65, 45, .12); }

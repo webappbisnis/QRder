@@ -42,6 +42,33 @@ QR.aksi('stock.adjust', { peran: ['owner'], tulis: true }, function (ctx, p) {
     return { diubah: n };
   });
 });
+/* Stok Masuk (tabel): per menu bisa sekaligus mengatur "stok saat ini" (konfigurasi awal / koreksi) dan menambah stok masuk.
+ * Setiap perubahan tercatat di MutasiStok: "penyesuaian" untuk stok saat ini, "masuk" untuk barang datang. */
+QR.aksi('stock.receive', { peran: ['owner'], tulis: true }, function (ctx, p) {
+  var items = (p.items || []).filter(function (i) { return i && i.id_produk; }), catatan = QR.bersih(p.catatan, 200);
+  var kosong = function (v) { return v === '' || v === null || v === undefined; };
+  if (!items.length) throw QR.galat('VALIDATION', 'Isi stok saat ini atau jumlah masuk minimal pada satu menu.');
+  return ctx.kunci(function () {
+    var n = 0, katalog = false;
+    items.forEach(function (i) {
+      var x = ctx.db.get('Produk', i.id_produk); if (!x || !QR.ya(x.lacak_stok)) return;
+      var stok = QR.int(x.stok), akhir = stok;
+      var awal = kosong(i.awal) ? null : QR.cek.angka(i.awal, 'Stok saat ini ' + x.nama, 0, 1000000);
+      var masuk = kosong(i.masuk) ? 0 : QR.cek.angka(i.masuk, 'Stok masuk ' + x.nama, 0, 100000);
+      if (awal !== null && awal !== stok) { akhir = awal; QR.stok.mutasi(ctx, x, 'penyesuaian', awal - stok, akhir, '', catatan || 'Atur stok saat ini'); }
+      if (masuk > 0) { akhir += masuk; QR.stok.mutasi(ctx, x, 'masuk', masuk, akhir, '', catatan || 'Stok masuk'); }
+      if (akhir === stok) return;
+      var patch = { stok: akhir };
+      if (akhir <= 0 && x.status === 'aktif') { patch.status = 'habis'; katalog = true; }
+      if (akhir > 0 && x.status === 'habis') { patch.status = 'aktif'; katalog = true; }
+      ctx.db.update('Produk', x.id_produk, patch); n++;
+    });
+    if (!n) throw QR.galat('VALIDATION', 'Tidak ada perubahan stok.');
+    if (katalog) QR.naikkanKatalog(ctx);
+    QR.catat(ctx, 'ubah_stok', 'stok_masuk', null, { produk: n });
+    return { diubah: n };
+  });
+});
 QR.aksi('stock.history', { peran: ['owner'], cache: true }, function (ctx, p) {
   var hari = QR.hariIni(ctx), dari = String(p.dari || QR.t.tambahHari(hari, -30)).slice(0, 10), sampai = String(p.sampai || hari).slice(0, 10);
   return ctx.db.rentang('MutasiStok', dari, sampai).filter(function (m) { return !p.id_produk || m.id_produk === p.id_produk; })

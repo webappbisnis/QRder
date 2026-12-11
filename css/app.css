@@ -246,13 +246,14 @@ button { cursor: pointer; }
 .layar-tengah { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
 .kartu-login { width: min(420px, 100%); background: var(--bg-panel); border-radius: var(--r-panel); box-shadow: var(--sh-panel); padding: 28px 24px; display: flex; flex-direction: column; gap: 16px; }
 .kartu-login .lg-besar { width: 56px; height: 56px; border-radius: 16px; background: var(--primary); color: #fff; display: grid; place-items: center; margin: 0 auto; }
-.pin-dot { display: flex; justify-content: center; gap: 12px; }
+.kartu-login #areaSandi { display: flex; flex-direction: column; gap: 22px; }
+.pin-dot { display: flex; justify-content: center; gap: 14px; margin-top: 4px; }
 .pin-dot i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--primary); }
 .pin-dot i.isi { background: var(--primary); }
 .pin-dot.goyang { animation: goyang .35s; }
 @keyframes goyang { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-.keypad { display: grid; grid-template-columns: repeat(3, 64px); gap: 12px; justify-content: center; }
-.keypad button { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); font-size: 22px; font-weight: 600; display: grid; place-items: center; }
+.keypad { display: grid; grid-template-columns: repeat(3, 68px); gap: 14px 20px; justify-content: center; padding-bottom: 4px; }
+.keypad button { width: 68px; height: 68px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); font-size: 22px; font-weight: 600; display: grid; place-items: center; }
 .keypad button:active { background: var(--accent-soft); }
 
 /* ---------------- kasir */
@@ -329,3 +330,11 @@ button { cursor: pointer; }
 .mono { font-family: var(--mono); }
 @media print { .noprint { display: none !important; } body { background: #fff; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* tabel produk: pegangan seret urutan (gaya daftar blok) */
+.tbl-urut .sel-geser { width: 36px; padding-left: 8px; padding-right: 0; }
+.pegangan { width: 30px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: grab; touch-action: none; }
+.pegangan:hover, .pegangan:focus-visible { background: var(--accent-soft); color: var(--text); }
+.pegangan.mati { cursor: default; opacity: .3; }
+.tbl-urut tr.diseret { background: var(--surface); box-shadow: var(--sh-panel); position: relative; z-index: 2; }
+.tbl-urut tr.diseret .pegangan { cursor: grabbing; color: var(--primary); }
