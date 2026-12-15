@@ -142,6 +142,10 @@
 .tiket-no { position: relative; border: 2px dashed var(--ornament); border-radius: var(--r-card); padding: 18px; text-align: center; background: var(--bg-panel); }
 .tiket-no::before, .tiket-no::after { content: ''; position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); transform: translateY(-50%); }
 .tiket-no::before { left: -12px; } .tiket-no::after { right: -12px; }
+.nama-psn label { display: flex; flex-direction: column; gap: 6px; }
+.nama-psn.salah input { border-color: var(--danger) !important; }
+.nama-psn input { font-size: 16px !important; }   /* di bawah 16 px iPhone memperbesar halaman sendiri */
+.tiket-no .nama-besar { font-size: 26px; line-height: 32px; font-weight: 800; overflow-wrap: anywhere; margin-bottom: 6px; }
 .tiket-no .no-besar { font-size: 64px; line-height: 72px; font-weight: 800; color: var(--primary); letter-spacing: -.02em; }
 
 /* pesanan saya */

@@ -10,7 +10,7 @@
     pengguna: ['Pengguna', 'pengguna'], langganan: ['Langganan', 'kartu'], pengaturan: ['Pengaturan', 'settings'],
     'admin-outlet': ['Outlet', 'toko'], 'admin-tagihan': ['Tagihan & Verifikasi', 'tagihan'], 'admin-sistem': ['Pengaturan Sistem', 'settings']
   };
-  var MODUL = { owner: ['js/xlsx.js', 'js/qr.js', 'js/owner.js', 'js/owner-menu.js'], admin: ['js/qr.js', 'js/owner.js', 'js/admin.js'] };
+  var MODUL = { owner: ['js/xlsx.js', 'js/qr.js', 'js/kartu-qr.js', 'js/owner.js', 'js/owner-menu.js'], admin: ['js/qr.js', 'js/owner.js', 'js/admin.js'] };
   var R = {}, seq = 0, aktif = null;
   W.HST = {};                                                     // state filter/tab per halaman
 

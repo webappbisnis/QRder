@@ -147,12 +147,14 @@
     cetakHalaman(html, 'A4');
   }
   /* Cetak isi HTML lewat iframe tersembunyi (A4 / kartu QR). */
-  W.cetakHalaman = function (html, ukuran) {
+  W.cetakHalaman = function (html, ukuran, css) {
     var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(f);
     var d = f.contentDocument; d.open();
-    d.write('<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"><style>@page{size:' + (ukuran || 'A4') + ';margin:12mm}body{font-family:Inter,system-ui,sans-serif;color:#1E1A17;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + html + '</body></html>');
+    d.write('<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"><style>@page{size:' + (ukuran || 'A4') + ';margin:12mm}body{font-family:Inter,system-ui,sans-serif;color:#1E1A17;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}' + (css || '') + '</style></head><body>' + html + '</body></html>');
     d.close();
-    setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { } setTimeout(function () { f.remove(); }, 2000); }, 700);
+    var gbr = [].slice.call(d.images).map(function (g) { return g.decode ? g.decode().catch(function () { }) : null; });
+    var siap = Promise.all(gbr.concat(d.fonts ? d.fonts.ready : null, new Promise(function (ok) { setTimeout(ok, 700); })));
+    Promise.race([siap, new Promise(function (ok) { setTimeout(ok, 5000); })]).then(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { } setTimeout(function () { f.remove(); }, 2000); });
   };
 
   /* ------------------------------------------------------------------ tujuan pembayaran langganan (rekening / e-wallet) */

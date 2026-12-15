@@ -347,7 +347,7 @@
           '<div class="studio"><div class="col studio-galeri" style="gap:10px">' + QR.TEMPLATE.map(function (x) {
             return '<button class="studio-tpl" data-tpl="' + x.id + '"><span class="studio-mini mini-' + x.id + '"><i></i><i></i><i></i></span><span class="grow" style="text-align:left"><b>' + esc(x.nama) + '</b><small>' + esc(x.ket) + '</small></span><span class="badge bd-ok" data-aktif-tpl="' + x.id + '" hidden>Aktif</span></button>';
           }).join('') + '</div>' +
-          '<div class="col" style="gap:10px;min-width:0"><div class="seg" style="align-self:center;width:300px">' + [['hp', 'HP'], ['tablet', 'Tablet'], ['desktop', 'Desktop']].map(function (x) { return '<button data-alat="' + x[0] + '" class="' + (alat === x[0] ? 'on' : '') + '">' + ik(x[0] === 'hp' ? 'hp' : x[0] === 'tablet' ? 'tablet' : 'monitor', 16) + x[1] + '</button>'; }).join('') + '</div><div class="studio-panggung" id="panggung"><div class="studio-bingkai" id="bingkai"><div id="pvRoot" style="width:100%;height:100%"></div></div></div></div>' +
+          '<div class="col" style="gap:10px;min-width:0"><div class="seg seg-alat">' + [['hp', 'HP', 'hp'], ['tablet', 'Tablet', 'tablet'], ['desktop', 'Desktop', 'monitor'], ['kartu', 'Kartu QR', 'qr']].map(function (x) { return '<button data-alat="' + x[0] + '" class="' + (alat === x[0] ? 'on' : '') + '">' + ik(x[2], 16) + x[1] + '</button>'; }).join('') + '</div><div class="studio-panggung" id="panggung"><div class="studio-bingkai" id="bingkai"><div id="pvRoot" style="width:100%;height:100%"></div></div><div class="studio-kartu" id="pvKartu" hidden></div></div></div>' +
           '<div class="card col studio-atur" style="gap:16px"><div class="field"><span class="label">Warna Aksen</span><div class="row wrap">' + WARNA.map(function (w) { return '<button class="swatch" data-warna="' + w + '" style="background:' + w + '" aria-label="Warna ' + w + '"></button>'; }).join('') + '</div><input class="input mono" name="warna_aksen" maxlength="7"></div>' +
           '<div class="field"><label>Font</label><select name="font">' + Object.keys(QR.FONT).map(function (k) { return '<option value="' + k + '">' + QR.FONT[k] + '</option>'; }).join('') + '</select></div>' +
           [['logo', 'Logo', 'Persegi, min. 200×200 px. PNG transparan didukung.'], ['banner', 'Banner', 'Rasio 16:6, mis. 1200×450 px. Tampil di atas menu, semua template.']].map(function (x) {
@@ -373,6 +373,7 @@
         }
         var ukur = function () {
           var u = PERANGKAT[alat], b = $('#bingkai', ctx.el), pg = $('#panggung', ctx.el); if (!b) return;
+          b.hidden = !u; $('#pvKartu', ctx.el).hidden = !!u; if (!u) { pg.style.height = ''; return; }
           b.style.width = (u[0] + 20) + 'px'; b.style.height = (u[1] + 20) + 'px';
           var skala = Math.min(1, (pg.clientWidth - 32) / (u[0] + 20)); b.style.transform = 'scale(' + skala + ')'; pg.style.height = ((u[1] + 20) * skala + 32) + 'px';
         };
@@ -393,17 +394,27 @@
             if (up === 'logo') $('[data-ket-gbr="logo"]', ctx.el).textContent = sendiri ? 'Logo khusus tampilan menu.' : (paket.outlet.logo ? 'Memakai logo dari Pengaturan Outlet.' : 'Persegi, min. 200×200 px. PNG transparan didukung.');
           });
         };
-        var perbarui = function () { kotor = true; paket.tema = Object.assign({}, paket.tema, t); if (pv) pv.setTema(paket.tema); gambarAtur(); };
+        /* Kartu QR contoh untuk template yang sedang dipilih (belum tentu sudah terbit). */
+        var gambarKartu = function () {
+          if (alat !== 'kartu') return;
+          var tm = Object.assign({}, t), url = t.logo || paket.outlet.logo || '', sah = gambarKartu.no = (gambarKartu.no || 0) + 1;
+          KartuQR.siap(tm).then(function () {
+            if (ctx.basi() || sah !== gambarKartu.no) return;
+            var o = { tema: tm, usaha: paket.outlet.nama, logo: url, meja: 'Meja 05', area: 'Indoor', url: location.origin + location.pathname + '?m=contoh-kartu' };
+            $('#pvKartu', ctx.el).innerHTML = '<figure>' + KartuQR.svg(Object.assign({ jenis: 'a6' }, o)) + '<figcaption>Kartu A6</figcaption></figure><figure class="kecil-st">' + KartuQR.svg(Object.assign({ jenis: 'stiker' }, o)) + '<figcaption>Stiker 8×8 cm</figcaption></figure><p>Contoh tampilan. Cetak yang asli dari halaman <a href="#/meja">QR Meja</a> setelah template diterbitkan.</p>';
+          });
+        };
+        var perbarui = function () { kotor = true; paket.tema = Object.assign({}, paket.tema, t); if (pv) pv.setTema(paket.tema); gambarAtur(); gambarKartu(); };
         pv = QRPelanggan.pasang($('#pvRoot', ctx.el), { pratinjau: true, paket: paket });
         paket.tema = Object.assign({}, paket.tema, t); pv.setTema(paket.tema);
-        gambarAtur(); ukur();
+        gambarAtur(); ukur(); gambarKartu();
         var ro = W.ResizeObserver ? new ResizeObserver(ukur) : null; if (ro) ro.observe($('#panggung', ctx.el));
         ctx.pergi = function () { if (ro) ro.disconnect(); };
         var bersih = function () { var o = {}; Object.keys(QR.TEMA_BAWAAN).forEach(function (k) { o[k] = t[k]; }); return o; };
         ctx.el.onclick = function (e) {
           var x;
           if ((x = e.target.closest('[data-tpl]'))) { t.template = x.getAttribute('data-tpl'); perbarui(); }
-          if ((x = e.target.closest('[data-alat]'))) { alat = HST.studioAlat = x.getAttribute('data-alat'); $$('[data-alat]', ctx.el).forEach(function (b) { b.classList.toggle('on', b === x); }); ukur(); pv.render(); }
+          if ((x = e.target.closest('[data-alat]'))) { alat = HST.studioAlat = x.getAttribute('data-alat'); $$('[data-alat]', ctx.el).forEach(function (b) { b.classList.toggle('on', b === x); }); ukur(); if (alat === 'kartu') gambarKartu(); else pv.render(); }
           if ((x = e.target.closest('[data-warna]'))) { t.warna_aksen = x.getAttribute('data-warna'); perbarui(); }
           if ((x = e.target.closest('[data-sudut]'))) { t.sudut = x.getAttribute('data-sudut'); perbarui(); }
           if ((x = e.target.closest('[data-foto]'))) { t.ukuran_foto = x.getAttribute('data-foto'); perbarui(); }
@@ -523,30 +534,37 @@
   /* ================================================================== QR MEJA */
   Router.daftar('meja', {
     judul: 'QR Meja', peran: ['owner'],
-    muat: function () { return [['table.list', {}]]; },
+    muat: function () { return [['table.list', {}], ['theme.get', {}]]; },
     render: function (ctx) {
       var self = this;
-      return Q('table.list', {}).then(function (d) {
+      return Promise.all([Q('table.list', {}), Q('theme.get', {})]).then(function (h) {
+        var d = h[0], tema = h[1].terbit, b = Sesi.boot, s = b.set || {}, logoUrl = tema.logo || s.logo || '';
         if (ctx.basi()) return;
         var basis = (d.frontend || (location.origin + location.pathname)).replace(/[?#].*$/, '');
         var url = function (m) { return basis + '?m=' + encodeURIComponent(m.token); };
-        ctx.el.innerHTML = kepala('Meja & QR', 'QR wajib per meja. Ganti token bila QR rusak atau disalahgunakan.', '<button class="btn btn-primary" data-tambah>' + ik('plus', 18) + 'Tambah Meja</button><button class="btn btn-secondary" data-massal>Tambah Massal</button><button class="btn btn-accent" data-cetak' + (d.meja.length ? '' : ' disabled') + '>' + ik('printer', 18) + 'Cetak Semua QR</button>') +
-          (d.meja.length ? '<div class="grid4">' + d.meja.map(function (m) {
-            return '<div class="card col" style="gap:10px;align-items:center;text-align:center' + (m.aktif ? '' : ';opacity:.6') + '"><div style="border-radius:12px;overflow:hidden;border:1px solid var(--border)">' + QRGen.svg(url(m), 132) + '</div><b style="font-size:18px">' + esc(m.nama) + '</b>' + (m.area ? '<span class="chip kecil">' + esc(m.area) + '</span>' : '') +
+        var data = function (m) { return { tema: tema, usaha: s.nama_usaha || b.outlet.nama, logo: data.logo || logoUrl, meja: m.nama, area: m.area, url: url(m), jenis: 'a6' }; };
+        var nmTpl = (QR.TEMPLATE.filter(function (x) { return x.id === tema.template; })[0] || QR.TEMPLATE[0]).nama;
+        ctx.el.innerHTML = kepala('Meja & QR', 'Desain kartu mengikuti template menu yang terbit: ' + esc(nmTpl) + '.', '<button class="btn btn-primary" data-tambah>' + ik('plus', 18) + 'Tambah Meja</button><button class="btn btn-secondary" data-massal>Tambah Massal</button><button class="btn btn-accent" data-cetak' + (d.meja.length ? '' : ' disabled') + '>' + ik('printer', 18) + 'Cetak Semua QR</button>') +
+          (d.meja.length ? '<div class="note" style="margin-bottom:16px">' + ik('palet', 18) + '<span>Ingin desain lain? Ganti template di <a href="#/kustomisasi">Kustomisasi Menu</a>, lalu cetak ulang. Kartu yang sudah tertempel tetap bisa dipindai selama tokennya tidak diganti.</span></div><div class="grid4">' + d.meja.map(function (m) {
+            return '<div class="card col" style="gap:10px;align-items:center;text-align:center' + (m.aktif ? '' : ';opacity:.6') + '"><button type="button" class="kartu-mini" data-lihat="' + m.id + '" aria-label="Lihat kartu ' + esc(m.nama) + '"></button><b style="font-size:18px">' + esc(m.nama) + '</b>' + (m.area ? '<span class="chip kecil">' + esc(m.area) + '</span>' : '') +
               '<label class="saklar kecil"><input type="checkbox" data-aktif="' + m.id + '"' + (m.aktif ? ' checked' : '') + '><i></i>' + (m.aktif ? 'Aktif' : 'Nonaktif') + '</label>' +
-              '<div class="row wrap" style="justify-content:center"><button class="btn btn-secondary btn-sm" data-png="' + m.id + '">' + ik('unduh', 16) + 'Unduh PNG</button><button class="btn btn-ghost btn-sm" data-ubah="' + m.id + '">' + ik('edit', 16) + '</button><button class="btn btn-ghost btn-sm" data-buka="' + m.id + '" title="Buka menu">' + ik('luar', 16) + '</button></div>' +
+              '<div class="row wrap" style="justify-content:center"><button class="btn btn-secondary btn-sm" data-png="' + m.id + '">' + ik('unduh', 16) + 'Unduh Kartu</button><button class="btn btn-ghost btn-sm" data-ubah="' + m.id + '">' + ik('edit', 16) + '</button><button class="btn btn-ghost btn-sm" data-buka="' + m.id + '" title="Buka menu">' + ik('luar', 16) + '</button></div>' +
               '<button class="btn btn-ghost btn-sm bahaya" data-token="' + m.id + '">' + ik('segar', 16) + 'Ganti Token</button></div>';
           }).join('') + '</div>' : '<div class="card kosong">' + ilus('qr') + '<b>Belum ada meja.</b><span>Tambahkan meja lalu cetak QR-nya.</span><button class="btn btn-primary" data-massal>Tambah Massal</button></div>');
         var cari = function (id) { return d.meja.filter(function (m) { return m.id === id; })[0]; };
+        var gambarKartu = function () { if (!ctx.basi()) $$('[data-lihat]', ctx.el).forEach(function (x) { x.innerHTML = KartuQR.svg(data(cari(x.getAttribute('data-lihat')))); }); };
+        KartuQR.siap(tema).then(gambarKartu);
+        if (logoUrl) KartuQR.siapkanLogo(logoUrl).then(function (u) { data.logo = u; });
         ctx.el.onclick = function (e) {
           var t;
           if (e.target.closest('[data-tambah]')) formMeja(null, function () { self.render(ctx); });
           if ((t = e.target.closest('[data-ubah]'))) formMeja(cari(t.getAttribute('data-ubah')), function () { self.render(ctx); });
           if (e.target.closest('[data-massal]')) massal(function () { self.render(ctx); });
-          if ((t = e.target.closest('[data-png]'))) { var m = cari(t.getAttribute('data-png')), a = document.createElement('a'); a.href = QRGen.png(url(m), 800); a.download = 'QR ' + m.nama + '.png'; a.click(); }
+          if ((t = e.target.closest('[data-png]'))) { var m = cari(t.getAttribute('data-png')); sibuk(t, KartuQR.png(data(m)), 'Menyiapkan…').then(function (g) { unduhBerkas(g, 'Kartu QR ' + m.nama + '.png'); }).catch(galatToast); }
+          if ((t = e.target.closest('[data-lihat]'))) cetakQR([cari(t.getAttribute('data-lihat'))], data, nmTpl);
           if ((t = e.target.closest('[data-buka]'))) W.open(url(cari(t.getAttribute('data-buka'))), '_blank', 'noopener');
           if ((t = e.target.closest('[data-token]'))) { var mm = cari(t.getAttribute('data-token')); Modal.tanya('Ganti token ' + mm.nama + '?', 'QR lama langsung tidak berlaku. Cetak dan tempel QR baru setelah ini.', { ya: 'Ganti Token', bahaya: true }).then(function (y) { if (y) T('table.regenerateToken', { id: mm.id }).then(function () { toast('Token diganti. Cetak ulang QR ' + mm.nama + '.', 'ok'); self.render(ctx); }).catch(galatToast); }); }
-          if (e.target.closest('[data-cetak]')) cetakQR(d.meja.filter(function (m) { return m.aktif; }), url);
+          if (e.target.closest('[data-cetak]')) cetakQR(d.meja.filter(function (m) { return m.aktif; }), data, nmTpl);
         };
         ctx.el.onchange = function (e) { var c = e.target.closest('[data-aktif]'); if (c) { var m = cari(c.getAttribute('data-aktif')); T('table.save', { id: m.id, nama: m.nama, area: m.area, aktif: c.checked }).then(function () { self.render(ctx); }).catch(galatToast); } };
       });
@@ -562,28 +580,24 @@
       kaki: '<button class="btn btn-secondary" data-tutup>Batal</button><button class="btn btn-primary" data-ok>Tambah</button>' });
     $('[data-ok]', md.el).onclick = function () { var f = $('form', md.el); sibuk(this, T('table.bulk', dataForm(f))).then(function (r) { md.tutup(); toast(r.dibuat + ' meja ditambahkan.', 'ok'); segarkanBoot(); selesai(); }).catch(function (er) { if (!tampilGalat(f, er)) galatToast(er); }); };
   }
-  /* Kartu QR cetak: A6 tegak, stiker 8×8 cm, atau 4 kartu per A4. */
-  function cetakQR(meja, url) {
-    var b = Sesi.boot, s = b.set || {}, tata = 'a6';
-    var kartu = function (m, ukuran) {
-      var w = ukuran === 'stiker' ? '80mm' : ukuran === 'a4' ? '95mm' : '105mm', hgt = ukuran === 'stiker' ? '80mm' : ukuran === 'a4' ? '135mm' : '148mm', qr = ukuran === 'stiker' ? 120 : 190;
-      return '<div style="width:' + w + ';height:' + hgt + ';box-sizing:border-box;background:#FEF3EA;border-radius:6mm;padding:' + (ukuran === 'stiker' ? '4mm' : '7mm') + ';display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;font-family:Inter,sans-serif;border:1px solid #F0DCCB;page-break-inside:avoid;position:relative;overflow:hidden">' +
-        '<div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:' + (ukuran === 'stiker' ? '11px' : '15px') + '">' + (s.logo ? '<img src="' + esc(s.logo) + '" style="width:26px;height:26px;border-radius:6px;object-fit:cover">' : '☕') + esc(s.nama_usaha || b.outlet.nama) + '</div>' +
-        '<div style="font-size:' + (ukuran === 'stiker' ? '16px' : '28px') + ';font-weight:800;color:#1E1A17">' + esc(m.nama) + '</div>' +
-        '<div style="background:#9A6340;padding:' + (ukuran === 'stiker' ? '2mm' : '4mm') + ';border-radius:5mm"><div style="background:#fff;border-radius:3mm;padding:1mm;line-height:0">' + QRGen.svg(url(m), qr) + '</div></div>' +
-        '<div style="font-weight:700;font-size:' + (ukuran === 'stiker' ? '11px' : '16px') + '">Scan untuk pesan</div>' +
-        (ukuran === 'stiker' ? '' : '<div style="font-size:11px;color:#6E625A">1 Scan & pesan · 2 Bayar di kasir · 3 Pesanan diantar ke meja</div>') + '</div>';
+  function unduhBerkas(isi, nama) { var u = URL.createObjectURL(isi), a = document.createElement('a'); a.href = u; a.download = nama; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }
+  /* Cetak kartu QR: A6 tegak, stiker 8×8 cm (6 per A4), atau 4 kartu per A4. Desain dari js/kartu-qr.js. */
+  function cetakQR(meja, data, nmTpl) {
+    if (!meja.length) { toast('Belum ada meja yang aktif.', 'warn'); return; }
+    var tata = lokal.ambil('qrder_tata_qr', 'a6'), KET = { a6: 'Satu kartu per lembar A6 (10,5 × 14,8 cm).', stiker: 'Enam stiker per lembar A4. Gunting di garis putus-putus.', a4: 'Empat kartu per lembar A4. Gunting di garis putus-putus.' };
+    var md = Modal.buka({ judul: meja.length > 1 ? 'Cetak QR Meja (' + meja.length + ')' : 'Kartu QR ' + meja[0].nama, lebar: 'lebar', isi: '<div class="seg" style="max-width:460px;margin-bottom:10px">' + [['a6', 'Kartu A6'], ['stiker', 'Stiker 8×8 cm'], ['a4', '4 per A4']].map(function (x) { return '<button data-tata="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="kecil muted" id="ketQR"></p><div id="pvQR" class="kartu-pratinjau"></div>' +
+      '<p class="kecil muted" style="margin-top:10px">Desain <b>' + esc(nmTpl) + '</b>, sama dengan template menu. Di jendela cetak pilih skala 100% dan nyalakan <b>Grafis latar belakang</b> bila warnanya tidak ikut tercetak.</p>',
+      kaki: '<button class="btn btn-secondary" data-tutup>Tutup</button><button class="btn btn-secondary" data-polos>' + ik('qr', 18) + 'QR Polos</button><button class="btn btn-primary" data-cetak>' + ik('printer', 18) + 'Cetak</button>' });
+    $('[data-polos]', md.el).hidden = meja.length > 1;                                                               // QR tanpa desain, untuk dipakai di desain sendiri
+    var pv = function () {
+      $$('[data-tata]', md.el).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-tata') === tata); });
+      $('#ketQR', md.el).textContent = KET[tata];
+      $('#pvQR', md.el).innerHTML = KartuQR.svg(Object.assign({}, data(meja[0]), { jenis: tata === 'stiker' ? 'stiker' : 'a6' }));
     };
-    var md = Modal.buka({ judul: 'Cetak QR Meja (' + meja.length + ')', lebar: 'lebar', isi: '<div class="seg" style="max-width:420px;margin-bottom:14px"><button data-tata="a6" class="on">Kartu A6</button><button data-tata="stiker">Stiker 8×8 cm</button><button data-tata="a4">4 per A4</button></div><div id="pvQR" style="display:flex;justify-content:center;padding:14px;background:var(--bg-panel);border-radius:16px"></div>',
-      kaki: '<button class="btn btn-secondary" data-tutup>Tutup</button><button class="btn btn-primary" data-cetak>' + ik('printer', 18) + 'Cetak</button>' });
-    var pv = function () { $('#pvQR', md.el).innerHTML = '<div style="transform:scale(.8);transform-origin:top center">' + kartu(meja[0], tata) + '</div>'; };
     md.el.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-tata]'); if (t) { tata = t.getAttribute('data-tata'); $$('[data-tata]', md.el).forEach(function (x) { x.classList.toggle('on', x === t); }); pv(); }
-      if (e.target.closest('[data-cetak]')) {
-        var isi = tata === 'a4' ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5mm;justify-items:center">' + meja.map(function (m) { return kartu(m, 'a4'); }).join('') + '</div>'
-          : '<div style="display:flex;flex-wrap:wrap;gap:5mm;justify-content:center">' + meja.map(function (m) { return kartu(m, tata); }).join('') + '</div>';
-        cetakHalaman(isi, tata === 'a6' ? 'A6' : 'A4');
-      }
+      var t = e.target.closest('[data-tata]'); if (t) { tata = t.getAttribute('data-tata'); lokal.simpan('qrder_tata_qr', tata); pv(); }
+      if ((t = e.target.closest('[data-polos]'))) { var a = document.createElement('a'); a.href = QRGen.png(data(meja[0]).url, 1200); a.download = 'QR polos ' + meja[0].nama + '.png'; a.click(); }
+      if ((t = e.target.closest('[data-cetak]'))) sibuk(t, KartuQR.cetak(meja.map(data), tata), 'Menyiapkan…').catch(galatToast);
     });
     pv();
   }

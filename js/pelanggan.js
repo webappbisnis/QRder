@@ -21,10 +21,11 @@
     this.view = 'menu'; this.kartuSt = {}; this.statusPsn = {};
     this.cart = o.pratinjau ? [] : lokal.ambil('qrder_cart_' + this.m, []);
     this.jenis = lokal.ambil('qrder_jenis_' + this.m, 'dine_in');
+    this.nama = o.pratinjau ? '' : String(lokal.ambil('qrder_nama', '') || '');      // nama pemesan terakhir di HP ini
     this.psn = o.pratinjau ? [] : (lokal.ambil('qrder_psn_' + this.m, []) || []).filter(function (x) { return x.tgl === hariStr(); });
     root.classList.add('cust-wadah');
     root.addEventListener('click', function (e) { s.klik(e); });
-    root.addEventListener('input', function (e) { if (e.target.matches('[data-cari]')) { s.cari = e.target.value; s.renderTpl(); } });
+    root.addEventListener('input', function (e) { if (e.target.matches('[data-cari]')) { s.cari = e.target.value; s.renderTpl(); } if (e.target.matches('[data-nama]')) { s.nama = e.target.value; s.galatNama(false); } });
     root.addEventListener('change', function (e) { if (e.target.matches('[data-sort]')) { s.urut = e.target.value; s.renderTpl(); } });
     root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[role=button][data-aksi]')) { e.preventDefault(); e.target.click(); } });
     if (o.paket) { this.terapkan(o.paket); this.render(); }
@@ -247,10 +248,36 @@
     return '<div class="seg" role="radiogroup" aria-label="Jenis pesanan"><button data-aksi="jenis" data-v="dine_in" class="' + (this.jenis === 'dine_in' ? 'on' : '') + '" role="radio" aria-checked="' + (this.jenis === 'dine_in') + '">' + ik('sendok', 18) + 'Makan di sini</button>' +
       '<button data-aksi="jenis" data-v="take_away" class="' + (this.jenis === 'take_away' ? 'on' : '') + '" role="radio" aria-checked="' + (this.jenis === 'take_away') + '">' + ik('tas', 18) + 'Bawa pulang</button></div>';
   };
+  /* Nama pemesan: wajib, supaya kasir dan dapur tidak tertukar saat satu meja memesan lebih dari sekali. */
+  var KET_NAMA = 'Sebutkan nama ini saat bayar di kasir.', SALAH_NAMA = 'Isi nama pemesan dulu, minimal 2 huruf.';
+  P.htmlNama = function () {
+    var salah = this.namaSalah;
+    return '<div class="field nama-psn' + (salah ? ' salah' : '') + '"><label><span>Nama pemesan <b class="bahaya-teks" aria-hidden="true">*</b></span><input data-nama name="nama" maxlength="30" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" required value="' + esc(this.nama) + '" placeholder="Contoh: Rina"></label>' +
+      '<small class="' + (salah ? 'galat' : '') + '">' + (salah ? SALAH_NAMA : KET_NAMA) + '</small></div>';
+  };
+  P.galatNama = function (salah) {
+    if (!!this.namaSalah === !!salah) return;
+    this.namaSalah = salah;
+    $$('.nama-psn', this.root).forEach(function (f) { var k = $('small', f); f.classList.toggle('salah', salah); k.className = salah ? 'galat' : ''; k.textContent = salah ? SALAH_NAMA : KET_NAMA; });
+  };
+  P.mintaNama = function () {
+    this.galatNama(true);
+    var i = $$('[data-nama]', this.root).filter(function (x) { return x.offsetWidth; }).pop();
+    if (!i) { this.bukaKeranjang(); i = $('[data-nama]', this.mKeranjang.el); }
+    i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus({ preventScroll: true });
+  };
+  /* Keranjang digambar ulang setiap ada perubahan: kursor di kolom nama dipertahankan. */
   P.renderCart = function (mantul) {
+    var ak = document.activeElement, ketik = ak && ak.matches && ak.matches('[data-nama]') && this.root.contains(ak) ? { sheet: !ak.closest('#cSum'), a: ak.selectionStart, b: ak.selectionEnd } : null;
+    this.gambarCart(mantul);
+    if (!ketik) return;
+    var i = $$('[data-nama]', this.root).filter(function (x) { return !x.closest('#cSum') === ketik.sheet; })[0];
+    if (i && i !== document.activeElement) { i.focus({ preventScroll: true }); try { i.setSelectionRange(ketik.a, ketik.b); } catch (e) { } }
+  };
+  P.gambarCart = function (mantul) {
     var r = this.ringkas(), sum = $('#cSum', this.root), bar = $('.c-cartbar', this.root), fab = $('.c-ai-fab', this.root);
     if (sum) {
-      sum.innerHTML = '<div class="c-sum-isi"><h2>Ringkasan Pesanan</h2>' + this.htmlJenis() + this.htmlKeranjang(r, true) + '</div>' +
+      sum.innerHTML = '<div class="c-sum-isi"><h2>Ringkasan Pesanan</h2>' + (r.baris.length ? this.htmlNama() : '') + this.htmlJenis() + this.htmlKeranjang(r, true) + '</div>' +
         '<div class="c-sum-kaki">' + this.htmlTotal(r.total) + '<button class="btn btn-primary btn-lg btn-blok" data-aksi="pesan"' + (!r.baris.length ? ' disabled' : '') + '>Pesan Sekarang</button></div>';
     }
     if (bar) {
@@ -268,7 +295,7 @@
   };
   P.isiSheetKeranjang = function () {
     var r = this.ringkas(), m = this.mKeranjang;
-    $('#kIsi', m.el).innerHTML = '<div class="col" style="gap:14px"><div class="row antara"><span class="pil-meja">' + ik('pin', 16) + esc(this.paket.meja.nama) + '</span></div>' + this.htmlJenis() +
+    $('#kIsi', m.el).innerHTML = '<div class="col" style="gap:14px"><div class="row antara"><span class="pil-meja">' + ik('pin', 16) + esc(this.paket.meja.nama) + '</span></div>' + (r.baris.length ? this.htmlNama() : '') + this.htmlJenis() +
       '<p class="kecil muted" style="margin-top:-8px">Pesanan tetap diantar ke meja kamu.</p>' + this.htmlKeranjang(r, false) +
       (r.baris.length ? '<div class="card" style="box-shadow:none;border:1px solid var(--border)">' + this.htmlTotal(r.total) + '</div><div class="note">' + ik('info', 18) + '<span>Setelah pesanan dikirim, silakan bayar di kasir. Pesanan diantar ke meja setelah lunas.</span></div>' : '') + '</div>';
     $('#kKaki', m.el).innerHTML = r.baris.length ? '<button class="btn btn-primary btn-lg btn-blok" data-aksi="pesan">Pesan Sekarang · ' + rp(r.total.total) + '</button>' : '';
@@ -346,10 +373,12 @@
     if (this.o.pratinjau) { toast('Mode pratinjau: pesanan tidak dikirim.', 'info'); return; }
     if (!this.paket.buka) { toast('Kami sedang tutup. Pemesanan belum bisa dikirim.', 'warn'); return; }
     if (r.masalah) { toast('Ada item yang habis atau belum lengkap. Periksa keranjang.', 'warn'); if (!this.mKeranjang || this.mKeranjang.tertutup) this.bukaKeranjang(); return; }
+    var nama = this.nama.replace(/\s+/g, ' ').trim();
+    if (nama.length < 2) return this.mintaNama();
     this.kunciKirim = this.kunciKirim || uid('k-');                     // sama untuk kiriman ulang → tidak ada pesanan ganda (UJI-26)
     var items = this.cart.map(function (c) { return { id_produk: c.id_produk, qty: c.qty, opsi: c.opsi, catatan: c.catatan, sumber: c.sumber }; });
-    sibuk(btn, T('order.create', { m: this.m, kunci: this.kunciKirim, jenis: this.jenis, items: items }), 'Mengirim…').then(function (d) {
-      s.kunciKirim = null;
+    sibuk(btn, T('order.create', { m: this.m, kunci: this.kunciKirim, jenis: this.jenis, nama: nama, items: items }), 'Mengirim…').then(function (d) {
+      s.kunciKirim = null; s.nama = nama; lokal.simpan('qrder_nama', nama);
       var o = d.pesanan; s.statusPsn[o.id] = o;
       s.psn.push({ id: o.id, tgl: hariStr() }); lokal.simpan('qrder_psn_' + s.m, s.psn);
       lokal.simpan('qrder_ulang_' + o.id, s.cart);
@@ -368,7 +397,7 @@
     var s = this;
     var m = Modal.buka({ wadah: this.root.firstChild, kelas: 'sheet', judul: false, tutupLuar: false,
       isi: '<div class="col" style="align-items:center;text-align:center;gap:14px;padding-top:10px"><span style="color:var(--success)">' + ik('cekBulat', 56) + '</span><h1 style="font-size:26px;line-height:32px">Pesanan terkirim!</h1>' +
-        '<div class="tiket-no" style="width:100%"><div class="kecil muted">Nomor pesanan</div><div class="no-besar">#' + esc(o.no) + '</div><div class="tebal tnum" style="font-size:20px">' + rp(o.total) + '</div></div>' +
+        '<div class="tiket-no" style="width:100%"><div class="kecil muted">Nomor pesanan</div><div class="no-besar">#' + esc(o.no) + '</div>' + (o.nama ? '<div class="kecil muted">atas nama</div><div class="nama-besar">' + esc(o.nama) + '</div>' : '') + '<div class="tebal tnum" style="font-size:20px">' + rp(o.total) + '</div></div>' +
         '<h2>Silakan bayar di kasir</h2><span class="badge bd-menunggu_bayar">Menunggu bayar</span>' +
         '<p class="muted kecil">Bayar sebelum ' + jam(o.tenggat) + ' agar pesanan tidak dibatalkan otomatis.</p>' +
         '<p class="kecil">' + o.items.reduce(function (n, i) { return n + i.qty; }, 0) + ' item · ' + (o.jenis === 'take_away' ? 'Bawa pulang' : 'Makan di sini') + '</p></div>',
@@ -392,7 +421,7 @@
   P.kartuPesanan = function (o) {
     var i = ST_URUT.indexOf(o.status), akhirBuruk = o.status === 'batal' || o.status === 'kedaluwarsa';
     var lini = akhirBuruk ? '' : '<div class="lini">' + ST_URUT.map(function (st, j) { return '<div class="' + (j < i || o.status === 'diantar' ? 'lewat' : j === i ? 'kini' : '') + '">' + QR_LABEL[st] + '</div>'; }).join('') + '</div>';
-    return '<div class="card col" style="gap:10px"><div class="row antara"><div><b style="font-size:20px">#' + esc(o.no) + '</b> <span class="muted kecil">' + jam(o.t_masuk) + '</span></div><span class="badge bd-' + o.status + '">' + QR_LABEL[o.status] + '</span></div>' +
+    return '<div class="card col" style="gap:10px"><div class="row antara"><div><b style="font-size:20px">#' + esc(o.no) + '</b> <span class="muted kecil">' + jam(o.t_masuk) + (o.nama ? ' · ' + esc(o.nama) : '') + '</span></div><span class="badge bd-' + o.status + '">' + QR_LABEL[o.status] + '</span></div>' +
       (o.status === 'siap' ? '<div class="banner ok">' + ik('bel', 18) + 'Pesanan kamu siap dan sedang diantar ke meja.</div>' : '') +
       (o.status === 'menunggu_bayar' ? '<div class="banner warn">' + ik('uang', 18) + 'Silakan bayar di kasir sebelum ' + jam(o.tenggat) + '.</div>' : '') +
       (o.status === 'kedaluwarsa' ? '<p class="bahaya-teks kecil">Pesanan dibatalkan karena belum dibayar dalam ' + Math.round((o.tenggat - o.t_masuk) / 60000 || 30) + ' menit.</p>' : '') +

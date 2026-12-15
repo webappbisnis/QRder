@@ -183,7 +183,7 @@
         var sub = baris.reduce(function (s, x) { return s + x.subtotal; }, 0), t = QR.harga.total(sub, aturan, 0), r = Math.random();
         var st = r < .04 ? 'batal' : r < .08 ? 'kedaluwarsa' : 'diantar', ms = QR.t.ms(masuk, z), met = pilih(['qris', 'qris', 'qris', 'tunai', 'tunai', 'edc']);
         var row = { id_pesanan: id, tanggal: tgl, no_pesanan: ('00' + i).slice(-3), id_meja: 'MJ-00' + (1 + Math.floor(Math.random() * 6)), nama_meja: 'Meja 0' + (1 + Math.floor(Math.random() * 6)),
-          jenis: Math.random() < .2 ? 'take_away' : 'dine_in', sumber: Math.random() < .85 ? 'qr' : 'kasir', nama_pelanggan: '', status: st, waktu_masuk: masuk,
+          jenis: Math.random() < .2 ? 'take_away' : 'dine_in', sumber: Math.random() < .85 ? 'qr' : 'kasir', nama_pelanggan: pilih(['Rina', 'Dimas', 'Bu Ratna', 'Andre', 'Sinta', 'Pak Joko', 'Maya', 'Fajar']), status: st, waktu_masuk: masuk,
           waktu_bayar: st === 'diantar' ? QR.t.str(ms + 180000, z) : '', waktu_proses: st === 'diantar' ? QR.t.str(ms + 300000, z) : '', waktu_siap: st === 'diantar' ? QR.t.str(ms + 720000, z) : '',
           waktu_selesai: QR.t.str(ms + 900000, z), subtotal: t.subtotal, diskon: 0, alasan_diskon: '', ppn: t.ppn, service: t.service, total: t.total,
           metode_bayar: st === 'diantar' ? met : '', uang_diterima: st === 'diantar' ? t.total : '', kembalian: 0, no_referensi: '', id_kasir: 'USR-002', nama_kasir: 'Andi (Kasir)',
@@ -195,12 +195,13 @@
     }
     ctx.db.append('ArsipPesanan', ps); ctx.db.append('ArsipDetail', dt); ctx.db.append('LogAI', ai);
   }
+  var NAMA_DEMO = { 'MJ-001': 'Dimas', 'MJ-002': 'Sinta', 'MJ-003': 'Bu Ratna', 'MJ-004': 'Andre', 'MJ-005': 'Maya' };
   function pesananHariIni(ctx) {
     var meja = ctx.db.all('Meja'), now = ctx.now(), z = QR.zona(ctx);
     var buat = function (mj, items, menitLalu, status) {
       ctx.kunci(function () {
         var baris = QR.pesanan.hitungBaris(ctx, items);
-        var r = QR.pesanan.simpan(ctx, { meja: mj, jenis: 'dine_in', sumber: 'qr', nama: '', catatan: '', baris: baris, kunci: 'demo-' + uid() });
+        var r = QR.pesanan.simpan(ctx, { meja: mj, jenis: 'dine_in', sumber: 'qr', nama: mj.id_meja in NAMA_DEMO ? NAMA_DEMO[mj.id_meja] : 'Rina', catatan: '', baris: baris, kunci: 'demo-' + uid() });
         var t = now - menitLalu * 60000, patch = { waktu_masuk: QR.t.str(t, z) };
         if (status !== 'menunggu_bayar') { patch.status = status; patch.waktu_bayar = QR.t.str(t + 120000, z); patch.metode_bayar = 'qris'; patch.uang_diterima = r.total; patch.kembalian = 0; patch.id_kasir = 'USR-002'; patch.nama_kasir = 'Andi (Kasir)'; patch.jumlah_cetak = 1; }
         if (status === 'diproses' || status === 'siap') patch.waktu_proses = QR.t.str(t + 240000, z);

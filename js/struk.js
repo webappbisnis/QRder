@@ -66,7 +66,7 @@
   function contoh() {                    // angka contoh dihitung dari PPN & service outlet agar konsisten dengan struk asli
     var items = [{ qty: 2, nama: 'Kopi Susu Gula Aren', subtotal: 50000, addon: [{ opsi: 'Regular' }], catatan: 'Tanpa es' }, { qty: 1, nama: 'Croissant Butter', subtotal: 24000, addon: [] }];
     var h = QR.harga.total(74000, (Sesi.boot && Sesi.boot.set) || {}, 0), uang = Math.ceil(h.total / 50000) * 50000;
-    return { no: '023', t_masuk: Date.now(), t_bayar: Date.now(), meja: 'Meja 05', jenis: 'dine_in', kasir: (Sesi.me && Sesi.me.nama) || 'Kasir', metode: 'tunai', uang: uang, kembalian: uang - h.total, total: h.total,
+    return { no: '023', t_masuk: Date.now(), t_bayar: Date.now(), meja: 'Meja 05', nama: 'Rina', jenis: 'dine_in', kasir: (Sesi.me && Sesi.me.nama) || 'Kasir', metode: 'tunai', uang: uang, kembalian: uang - h.total, total: h.total,
       subtotal: h.subtotal, ppn: h.ppn, service: h.service, items: items };
   }
 
