@@ -263,11 +263,12 @@ QR.aksi('addon.assign', { peran: ['owner'], tulis: true }, function (ctx, p) {
 
 /* ------------------------------------------------------------------ unggah foto (dikompres di browser ≤ 300 KB) */
 QR.aksi('upload.photo', { peran: ['owner'], tulis: true }, function (ctx, p) {
-  var mime = String(p.mime || ''), b64 = String(p.base64 || '');
+  var mime = String(p.mime || ''), b64 = String(p.base64 || ''), kecil = p.jenis === 'produk' ? String(p.kecil || '') : '';
   if (!/^image\/(jpeg|png|webp)$/.test(mime)) throw QR.galat('VALIDATION', 'Format foto harus JPG, PNG, atau WebP.');
   if (b64.length > 420000) throw QR.galat('VALIDATION', 'Ukuran foto setelah kompres maksimal 300 KB.');
+  if (kecil.length > 140000) kecil = '';                                             // tidak wajar untuk 480 px: cukup simpan foto besar
   var folder = ({ produk: 'foto', logo: 'aset', banner: 'aset', avatar: 'aset', qris: 'aset' })[p.jenis] || 'foto';
-  var id = QR.env.berkas.simpan({ folder: folder, nama: (p.jenis || 'foto') + '-' + ctx.now(), mime: mime, base64: b64, publik: true, outlet: ctx.outlet });
+  var id = QR.env.berkas.simpan({ folder: folder, nama: (p.jenis || 'foto') + '-' + ctx.now(), mime: mime, base64: b64, kecil: kecil, publik: true, outlet: ctx.outlet });
   return { id: id, url: QR.urlFoto(id, 800) };
 });
 

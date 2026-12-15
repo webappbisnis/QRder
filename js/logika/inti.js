@@ -242,10 +242,16 @@ QR.zona = function (ctx) { return QR.set(ctx).zona_waktu || 'Asia/Jakarta'; };
 QR.sekarangStr = function (ctx) { return QR.t.str(ctx.now(), QR.zona(ctx)); };
 QR.hariIni = function (ctx) { return QR.t.hari(ctx.now(), QR.zona(ctx)); };
 
+/* Foto menu disimpan dua ukuran: ..._b.webp (800×600) dan ..._k.webp (480×360). Drive membuat ukuran lain sendiri lewat sz=w. */
+QR.ukuranFoto = function (url, lebar) {
+  if (!lebar || /^data:/.test(url)) return url;
+  if (/^https:\/\/drive\.google\.com\/thumbnail/.test(url)) return url.replace(/([?&]sz=w)\d+/, '$1' + lebar);
+  return lebar <= 480 ? url.replace(/_b(\.\w+)$/, '_k$1') : url;
+};
 /* URL foto dari ID berkas Drive (atau data URL / URL penuh untuk mode demo). */
 QR.urlFoto = function (id, lebar) {
   if (!id) return '';
-  if (/^(https?:|data:)/.test(id)) return id;
+  if (/^(https?:|data:)/.test(id)) return QR.ukuranFoto(id, lebar);
   return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + (lebar || 800);
 };
 

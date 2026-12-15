@@ -168,7 +168,7 @@
       grupPertama: function (p) { var g = s.peta().grup[(p.grup || [])[0]]; return g && g.tipe === 'satu' ? g : null; },
       diCart: function (id) { return s.cart.filter(function (c) { return c.id_produk === id; }).reduce(function (n, c) { return n + c.qty; }, 0); },
       labelHtml: function (p) { var l = (p.label || []).slice(0, 2); if (p.status === 'habis') l = ['Habis']; return l.length ? '<div class="lbl">' + l.map(function (x) { return '<span class="l-' + esc(x.replace(/\s/g, '')) + '">' + esc(x) + '</span>'; }).join('') + '</div>' : ''; },
-      foto: function (p) { return fotoHtml(p); }
+      foto: function (p, lebar) { return fotoHtml(p, lebar && 'lebar'); }
     };
   };
   P.renderMenu = function (isi) {
@@ -291,7 +291,7 @@
     }).join('');
     var m = Modal.buka({
       wadah: this.root.firstChild, kelas: 'sheet', judul: false,
-      isi: '<div class="col" style="gap:14px"><div class="foto dp-foto">' + fotoHtml(p) + (p.label && p.label.length ? '<div class="lbl">' + p.label.map(function (l) { return '<span class="l-' + esc(l.replace(/\s/g, '')) + '">' + esc(l) + '</span>'; }).join('') + '</div>' : '') +
+      isi: '<div class="col" style="gap:14px"><div class="foto dp-foto">' + fotoHtml(p, true) + (p.label && p.label.length ? '<div class="lbl">' + p.label.map(function (l) { return '<span class="l-' + esc(l.replace(/\s/g, '')) + '">' + esc(l) + '</span>'; }).join('') + '</div>' : '') +
         '<button class="x-tutup" data-tutup aria-label="Tutup" style="position:absolute;top:12px;right:12px;z-index:2">' + ik('x', 18) + '</button></div>' +
         '<div><h2 style="font-size:22px">' + esc(p.nama) + '</h2><div class="harga tebal" style="font-size:18px;margin-top:4px">' + (h < p.harga ? '<span class="coret">' + rp(p.harga) + '</span>' : '') + rp(h) + '</div>' +
         (p.desk ? '<p class="muted" style="margin-top:6px">' + esc(p.desk) + '</p>' : '') + '</div>' + grupHtml +
@@ -417,9 +417,12 @@
   };
   P.mulaiPantau = function () {
     var s = this; if (this.pantau || this.o.pratinjau) return;
-    this.pantau = setInterval(function () { if (document.visibilityState === 'visible') s.segarkanPesanan(); }, 10000);
+    var n = 0, tampil = function () { return document.visibilityState === 'visible'; };
+    this._lihat = function () { if (tampil()) s.segarkanPesanan(); };
+    Kabar.sambung(this._lihat); document.addEventListener('visibilitychange', this._lihat);      // realtime: status berubah → langsung tampil
+    this.pantau = setInterval(function () { if (tampil() && (!Kabar.tersambung || ++n % 6 === 0)) s.segarkanPesanan(); }, 10000);
   };
-  P.hentiPantau = function () { clearInterval(this.pantau); this.pantau = null; };
+  P.hentiPantau = function () { if (!this.pantau) return; clearInterval(this.pantau); this.pantau = null; Kabar.putus(); document.removeEventListener('visibilitychange', this._lihat); };
   P.pesanUlang = function (id) {
     var o = this.statusPsn[id], s = this, simpan = lokal.ambil('qrder_ulang_' + id, null);
     var items = simpan || (o ? o.items.map(function (x) { return { id_produk: x.id_produk, qty: x.qty, opsi: (x.addon || []).map(function (a) { return a.id; }).filter(Boolean), catatan: x.catatan, sumber: x.sumber }; }) : []);

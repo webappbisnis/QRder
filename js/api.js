@@ -1,12 +1,15 @@
 /* QRder — klien REST API + lapisan data (gas-scale-turbo2 §4.1–4.3).
  * POST text/plain (tanpa preflight CORS) · batas waktu · ulang otomatis hanya untuk BACA & SERVER_BUSY ·
  * cache SWR 30 dtk · dedupe permintaan identik · gabung baca pada tik yang sama menjadi 1 batch · _sesudah untuk tulis+baca.
- * Mode demo (GAS_URL kosong): permintaan dijalankan oleh logika yang sama di browser (js/demo.js).
+ * Server: API_URL (Supabase) bila diisi, selain itu GAS_URL (Apps Script). Kontraknya sama persis, jadi pindah atau kembali cukup lewat config.js.
+ * Mode demo (keduanya kosong): permintaan dijalankan oleh logika yang sama di browser (js/demo.js).
  */
 (function (W) {
   'use strict';
   var CFG = W.QRDER_CONFIG || {};
-  W.MODE_DEMO = !CFG.GAS_URL;
+  var ALAMAT = String(CFG.API_URL || CFG.GAS_URL || '').trim();
+  W.MODE_DEMO = !ALAMAT;
+  W.SERVER_SUPABASE = !!ALAMAT && !/script\.google\.com|\/exec(\?|$)/.test(ALAMAT);
   var BACA = {};
   W.aksiBaca = function (d) { d.split(/\s+/).forEach(function (a) { if (a) BACA[a] = 1; }); };
   aksiBaca('ping menu.get order.status auth.boot ops.poll order.get orders.history user.list product.list category.list addon.list table.list theme.get settings.get ' +
@@ -17,7 +20,7 @@
   W.ApiError = ApiError;
 
   W.API = {
-    token: '', putus: false, lastMs: 0,
+    url: ALAMAT, token: '', putus: false, lastMs: 0,
     panggil: function (action, payload, o) {
       o = o || {};
       var self = this, req = { action: action, token: o.tanpaToken ? '' : this.token, payload: payload || {} };
@@ -27,6 +30,7 @@
         if (!o.diam) Muat.selesai();
         if (res.tokenBaru) { self.token = res.tokenBaru; Sesi.simpanToken(res.tokenBaru); }
         if (res.ms != null) self.lastMs = res.ms;
+        if (res.rt && W.Kabar) { Kabar.atur(res.rt); if (Sesi.me || action === 'auth.login') Kabar.simpan(res.rt); }
         if (!res.ok) {
           var er = res.error || {};
           if (er.code === 'AUTH_REQUIRED' && action !== 'auth.login' && !o.tanpaToken) Sesi.berakhir(er.message);
@@ -46,9 +50,9 @@
       else {
         var ctrl = W.AbortController ? new AbortController() : null;
         var batas = setTimeout(function () { if (ctrl) ctrl.abort(); }, o.batasMs || 45000);
-        janji = fetch(CFG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
-          .then(function (r) { clearTimeout(batas); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }, function (e) { clearTimeout(batas); throw e; })
-          .then(function (t) { try { return JSON.parse(t); } catch (e) { throw new Error('Server membalas tidak valid. Periksa URL /exec dan akses "Siapa saja".'); } });
+        janji = fetch(ALAMAT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
+          .then(function (r) { clearTimeout(batas); if (!r.ok) { if (r.status === 401) self.alasan = 'jwt'; throw new Error('HTTP ' + r.status); } self.alasan = ''; return r.text(); }, function (e) { clearTimeout(batas); throw e; })
+          .then(function (t) { try { return JSON.parse(t); } catch (e) { throw new Error('Server membalas tidak valid. Periksa alamat server di js/config.js.'); } });
       }
       return janji.then(function (res) {
         self.putus = false; W.dispatchEvent(new Event('qrder:online'));
@@ -57,12 +61,12 @@
       }, function (err) {
         if (bolehUlang && coba < 2 && !o.tanpaUlang) return jeda(600 * (coba + 1)).then(function () { return self._kirim(req, o, coba + 1); });
         self.putus = true; W.dispatchEvent(new Event('qrder:offline'));            // TULIS tidak pernah diulang saat jaringan putus
-        throw new ApiError('JARINGAN', err && err.name === 'AbortError' ? 'Server tidak merespons. Coba lagi.' : 'Tidak dapat terhubung ke server. Periksa koneksi internet.');
+        throw new ApiError('JARINGAN', err && err.name === 'AbortError' ? 'Server tidak merespons. Coba lagi.' : self.alasan === 'jwt' ? 'Server menolak sambungan. Matikan "Verify JWT" pada Edge Function di Supabase.' : 'Tidak dapat terhubung ke server. Periksa koneksi internet.');
       });
     },
     hangatkan: function (lingkup) {
-      if (W.MODE_DEMO) return;
-      try { var k = 'warm_' + lingkup, t = +sessionStorage.getItem(k) || 0; if (Date.now() - t < 240000) return; sessionStorage.setItem(k, Date.now()); fetch(CFG.GAS_URL + '?w=' + lingkup, { mode: 'no-cors' }).catch(function () { }); } catch (e) { }
+      if (W.MODE_DEMO || W.SERVER_SUPABASE) return;                                  // Supabase tidak perlu dihangatkan
+      try { var k = 'warm_' + lingkup, t = +sessionStorage.getItem(k) || 0; if (Date.now() - t < 240000) return; sessionStorage.setItem(k, Date.now()); fetch(ALAMAT + '?w=' + lingkup, { mode: 'no-cors' }).catch(function () { }); } catch (e) { }
     }
   };
 
@@ -142,7 +146,7 @@
     simpanToken: function (t) { var s = lokal.ambil('qrder_sesi', null); if (s) { s.token = t; lokal.simpan('qrder_sesi', s); } },
     terapkanBoot: function (b) { Sesi.boot = b; Sesi.me = Object.assign({}, Sesi.me || {}, b.me); try { sessionStorage.setItem('boot_' + Sesi.uid(), JSON.stringify(b)); } catch (e) { } },
     bootTersimpan: function () { try { return JSON.parse(sessionStorage.getItem('boot_' + Sesi.uid()) || 'null'); } catch (e) { return null; } },
-    hapus: function () { try { sessionStorage.removeItem('boot_' + Sesi.uid()); } catch (e) { } Data.hapusSemua(); lokal.hapus('qrder_sesi'); API.token = ''; Sesi.me = null; Sesi.boot = null; },
+    hapus: function () { try { sessionStorage.removeItem('boot_' + Sesi.uid()); } catch (e) { } Data.hapusSemua(); lokal.hapus('qrder_sesi'); if (W.Kabar) Kabar.lupa(); API.token = ''; Sesi.me = null; Sesi.boot = null; },
     berakhir: function (pesan) {
       if (!Sesi.me && !API.token) return;
       Sesi.hapus(); toast(pesan || 'Sesi berakhir. Silakan masuk kembali.', 'warn');

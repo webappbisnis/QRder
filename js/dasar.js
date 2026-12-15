@@ -146,10 +146,10 @@
     return o;
   };
 
-  /* ---------------- foto: potong 4:3 tengah + kompres (≤ 300 KB, lebar 800) */
+  /* ---------------- foto: potong 4:3 tengah + kompres. maksKB = sasaran; o.kecil = lebar versi kecil untuk daftar menu */
   W.kompresGambar = function (file, o) {
     o = o || {};
-    var lebar = o.lebar || 800, rasio = o.rasio === undefined ? 4 / 3 : o.rasio, maks = (o.maksKB || 300) * 1024;
+    var lebar = o.lebar || 800, rasio = o.rasio === undefined ? 4 / 3 : o.rasio, maks = (o.maksKB || 300) * 1024, BATAS = 300 * 1024;
     return new Promise(function (ok, gagal) {
       if (!file || !/^image\//.test(file.type)) return gagal(new Error('Pilih berkas gambar (JPG, PNG, atau WebP).'));
       if (file.size > 5 * 1024 * 1024) return gagal(new Error('Ukuran foto maksimal 5 MB sebelum dikompres.'));
@@ -159,11 +159,16 @@
         if (rasio) { if (sw / sh > rasio) { var nw = sh * rasio; sx = (sw - nw) / 2; sw = nw; } else { var nh = sw / rasio; sy = (sh - nh) / 2; sh = nh; } }
         var w = Math.min(lebar, sw), h = Math.round(w * sh / sw), c = D.createElement('canvas'); c.width = w; c.height = h;
         var webp = c.toDataURL('image/webp', .8).indexOf('data:image/webp') === 0, mime = webp ? 'image/webp' : 'image/jpeg', q = .82, data;
-        var g = c.getContext('2d'); if (!(o.transparan && webp)) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } g.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);   // logo PNG tetap transparan (WebP)
+        var g = c.getContext('2d'); if (!(o.transparan && webp)) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } g.imageSmoothingQuality = 'high'; g.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);   // logo PNG tetap transparan (WebP)
         URL.revokeObjectURL(url);
         do { data = c.toDataURL(mime, q); q -= .1; } while (data.length * .75 > maks && q > .3);
-        if (data.length * .75 > maks) return gagal(new Error('Foto masih lebih dari 300 KB setelah dikompres. Pilih foto lain.'));
-        ok({ dataUrl: data, base64: data.split(',')[1], mime: mime });
+        if (data.length * .75 > Math.max(maks, BATAS)) return gagal(new Error('Foto masih lebih dari 300 KB setelah dikompres. Pilih foto lain.'));
+        var hasil = { dataUrl: data, base64: data.split(',')[1], mime: mime };
+        if (o.kecil && w > o.kecil) {                                                  // diambil dari hasil 800 px, bukan foto asli, supaya halus
+          var k = D.createElement('canvas'), gk = k.getContext('2d'); k.width = o.kecil; k.height = Math.round(o.kecil * h / w);
+          gk.imageSmoothingQuality = 'high'; gk.drawImage(c, 0, 0, k.width, k.height); hasil.kecil = k.toDataURL(mime, .78).split(',')[1];
+        }
+        ok(hasil);
       };
       img.onerror = function () { URL.revokeObjectURL(url); gagal(new Error('Berkas gambar tidak bisa dibaca.')); };
       img.src = url;
@@ -175,8 +180,18 @@
     [/cokelat|coklat|choco/, '🍫'], [/matcha|green tea/, '🍵'], [/teh|tea|lychee|leci/, '🧋'], [/tiramisu|cake|kue|muffin|dessert/, '🍰'], [/es krim|ice cream|gelato/, '🍨'], [/ayam|chicken/, '🍗'],
     [/burger/, '🍔'], [/pizza/, '🍕'], [/salad/, '🥗'], [/sate|satay/, '🍢'], [/jus|juice|smoothie/, '🥤'], [/kopi|coffee|latte|cappuccino|americano|espresso|macchiato|mocha/, '☕']];
   W.emojiProduk = function (p) { var n = String((p && p.nama) || '').toLowerCase(); for (var i = 0; i < EMO.length; i++) if (EMO[i][0].test(n)) return EMO[i][1]; return '🍽️'; };
-  W.fotoHtml = function (p, lebar) {
-    if (p && p.foto) return '<img src="' + esc(p.foto) + '" alt="' + esc(p.nama) + '" loading="lazy" decoding="async" onerror="this.outerHTML=\'<div class=ph>' + emojiProduk(p) + '</div>\'">';
+  /* Daftar memakai foto kecil (480 px, ±20 KB). Bila kotaknya ternyata lebar (hero, tablet), otomatis diganti foto besar setelah yang kecil tampil.
+   * besar = true (halaman detail): langsung foto besar, dengan foto kecil sebagai latar selama dimuat.
+   * besar = 'lebar' (kartu selebar layar HP): di layar rapat langsung foto besar saja, supaya tidak memuat dua berkas. */
+  W.FotoPas = function (i) { var b = i.getAttribute('data-b'); if (b && i.clientWidth * Math.min(2, W.devicePixelRatio || 1) > i.naturalWidth * 1.25) { i.removeAttribute('data-b'); i.src = b; } };
+  W.FotoGagal = function (i) { var b = i.getAttribute('data-b'); if (b) { i.removeAttribute('data-b'); i.src = b; } else i.outerHTML = '<div class="ph">' + esc(i.getAttribute('data-e')) + '</div>'; };
+  W.fotoHtml = function (p, besar) {
+    if (p && p.foto) {
+      var kecil = QR.ukuranFoto(p.foto, 480), dua = kecil !== p.foto;
+      if (besar === 'lebar') { if ((W.devicePixelRatio || 1) > 1.5) { kecil = p.foto; dua = false; } besar = false; }
+      return '<img src="' + esc(besar ? p.foto : kecil) + '"' + (dua && !besar ? ' data-b="' + esc(p.foto) + '" onload="FotoPas(this)"' : '') + (dua && besar ? ' style="background:url(\'' + esc(kecil) + '\') center/cover"' : '') +
+        ' alt="' + esc(p.nama) + '" data-e="' + emojiProduk(p) + '" loading="lazy" decoding="async" onerror="FotoGagal(this)">';
+    }
     return '<div class="ph" aria-hidden="true">' + emojiProduk(p) + '</div>';
   };
 

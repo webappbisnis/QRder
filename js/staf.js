@@ -131,8 +131,8 @@
       var b = Sesi.boot, st = b && b.outlet && b.outlet.status, el = $('#pitaAtas'); if (!el) return;
       var h = '';
       if (st && st.pengingat && Sesi.me.peran === 'owner') h += '<div class="banner warn" style="width:100%;margin-bottom:16px">' + ik('kalender', 18) + '<span class="grow">Langganan outlet berakhir ' + tgl(st.aktif_sampai) + '. Bayar di QRder Billing agar layanan tidak terkunci.</span><a class="btn btn-secondary btn-sm" href="#/langganan">Bayar Sekarang</a></div>';
-      if (!W.MODE_DEMO && b && (Sesi.me.peran === 'owner' || Sesi.me.peran === 'superadmin') && (b.server_versi || '') !== QR.VERSI)      // Apps Script tertinggal dari frontend
-        h += '<div class="banner warn" style="width:100%;margin-bottom:16px">' + ik('peringatan', 18) + '<span class="grow"><b>Kode server belum diperbarui.</b> Apps Script masih versi ' + esc(b.server_versi || 'lama') + ', aplikasi versi ' + esc(QR.VERSI) + '. Tempel berkas backend terbaru, lalu <b>Deploy → Kelola deployment → Versi baru</b>.</span></div>';
+      if (!W.MODE_DEMO && b && (Sesi.me.peran === 'owner' || Sesi.me.peran === 'superadmin') && (b.server_versi || '') !== QR.VERSI)      // kode server tertinggal dari frontend
+        h += '<div class="banner warn" style="width:100%;margin-bottom:16px">' + ik('peringatan', 18) + '<span class="grow"><b>Kode server belum diperbarui.</b> Server masih versi ' + esc(b.server_versi || 'lama') + ', aplikasi versi ' + esc(QR.VERSI) + '. ' + (W.SERVER_SUPABASE ? 'Di Supabase buka <b>Edge Functions → api → Code</b>, tempel <code>index.ts</code> terbaru, lalu <b>Deploy updates</b>.' : 'Tempel berkas backend terbaru, lalu <b>Deploy → Kelola deployment → Versi baru</b>.') + '</span></div>';
       if (W.MODE_DEMO) h += '<div class="banner info" style="width:100%;margin-bottom:16px">' + ik('info', 18) + '<span class="grow"><b>Mode demo.</b> Data contoh tersimpan di browser ini. AI disimulasikan tanpa internet.</span><button class="btn btn-secondary btn-sm" data-reset-demo>Reset demo</button></div>';
       el.innerHTML = h;
       var r = $('[data-reset-demo]', el); if (r) r.onclick = function () { Modal.tanya('Reset data demo?', 'Semua data contoh dikembalikan ke awal.', { ya: 'Reset', bahaya: true }).then(function (y) { if (y) { QRDemo.reset(); Sesi.hapus(); location.hash = '#/masuk'; location.reload(); } }); };
@@ -238,29 +238,37 @@
 
   /* ------------------------------------------------------------------ pembaruan pesanan tanpa refresh (kasir/dapur) */
   W.Ops = {
-    data: null, v: '', vp: '', timer: null, pendengar: [], putus: false, kenal: null, gagal: 0,
+    data: null, v: '', vp: '', timer: null, pendengar: [], putus: false, kenal: null, gagal: 0, hidup: false, sibuk: false, lagi: false,
     mulai: function () {
-      if (Ops.timer) return;
+      if (Ops.hidup) return;
+      Ops.hidup = true;
       JagaLayar.nyala();
+      Kabar.pulihkan(); Kabar.sambung(Ops.dikabari);
       Ops.tarik();
       document.addEventListener('visibilitychange', Ops._vis);
     },
     _vis: function () { if (document.visibilityState === 'visible') Ops.tarik(); },
-    henti: function () { clearTimeout(Ops.timer); Ops.timer = null; Ops.pendengar = []; JagaLayar.mati(); document.removeEventListener('visibilitychange', Ops._vis); },
+    dikabari: function () { if (Ops.sibuk) Ops.lagi = true; else Ops.tarik(); },                 // realtime: ada perubahan → ambil sekarang
+    henti: function () { Ops.hidup = false; Kabar.putus(); clearTimeout(Ops.timer); Ops.timer = null; Ops.pendengar = []; JagaLayar.mati(); document.removeEventListener('visibilitychange', Ops._vis); },
     jadwal: function () {
-      clearTimeout(Ops.timer);
-      var ms = document.visibilityState === 'visible' ? (Ops.putus ? Math.min(30000, 3000 * Math.pow(2, Ops.gagal)) : 5000) : 30000;
+      clearTimeout(Ops.timer); if (!Ops.hidup) return;
+      if (Ops.lagi) { Ops.lagi = false; Ops.tarik(); return; }
+      /* realtime tersambung: cukup cek cadangan tiap 60 dtk · realtime putus: 8 dtk · Apps Script: 5 dtk */
+      var tampil = document.visibilityState === 'visible', biasa = Kabar.tersambung ? (tampil ? 60000 : 120000) : !tampil ? 30000 : Kabar.ada ? 8000 : 5000;
+      var ms = tampil && Ops.putus ? Math.min(30000, 3000 * Math.pow(2, Ops.gagal)) : biasa;
       Ops.timer = setTimeout(Ops.tarik, ms);
     },
     tarik: function (paksa) {
-      clearTimeout(Ops.timer); Ops.timer = Ops.timer || 1;
+      clearTimeout(Ops.timer); Ops.timer = Ops.timer || 1; Ops.sibuk = true;
       return API.panggil('ops.poll', { v: paksa ? '' : Ops.v, vp: Ops.vp }, { diam: true, tanpaUlang: true }).then(function (d) {
+        Ops.sibuk = false;
         var dulu = Ops.putus; Ops.putus = false; Ops.gagal = 0; Ops.sekarangOff = d.sekarang - Date.now();
         if (d.stok) { Ops.vp = d.vp; Ops.terapkanStok(d.stok); }
         if (!d.sama) { Ops.v = d.v; Ops.terima(d.pesanan); }
         else if (dulu) Ops.beri();
         Ops.jadwal();
       }, function (er) {
+        Ops.sibuk = false;
         if (er.code === 'AUTH_REQUIRED' || er.code === 'OUTLET_TERKUNCI') { Ops.henti(); return; }
         Ops.putus = true; Ops.gagal++; Ops.beri(); Ops.jadwal();
       });

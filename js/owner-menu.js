@@ -132,7 +132,7 @@
   function formProduk(p, d, ulang) {
     var x = p ? JSON.parse(JSON.stringify(p)) : { nama: '', kat: (d.kategori[0] || {}).id || '', desk: '', harga: '', promo: '', promo_mulai: '', promo_selesai: '', hpp: '', lacak: false, stok: 0, stok_min: 5, status: 'aktif', label: [], tag: [], grup: [], foto_id: '', foto: '' };
     var m = Modal.buka({ judul: p ? 'Ubah Produk' : 'Tambah Produk', kelas: 'drawer', isi: '<form class="col" style="gap:14px" id="fp">' +
-      '<label class="drop" id="dropFoto">' + (x.foto ? '<img src="' + esc(x.foto) + '" alt="">' : ik('gambar', 28) + '<span>Pilih foto produk</span>') + '<small>Dipotong 4:3 & dikompres otomatis (≤ 300 KB)</small><input type="file" accept="image/jpeg,image/png,image/webp" hidden></label>' +
+      '<label class="drop" id="dropFoto">' + (x.foto ? '<img src="' + esc(x.foto) + '" alt="">' : ik('gambar', 28) + '<span>Pilih foto produk</span>') + '<small>Foto mendatar, maks 5 MB. Dipotong 4:3 dan diperkecil otomatis</small><input type="file" accept="image/jpeg,image/png,image/webp" hidden></label>' +
       '<div class="field"><label>Nama Produk</label><input name="nama" maxlength="60" value="' + esc(x.nama) + '"></div>' +
       '<div class="field"><label>Kategori</label><select name="kat">' + d.kategori.map(function (k) { return '<option value="' + k.id + '"' + (x.kat === k.id ? ' selected' : '') + '>' + esc(k.nama) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label>Deskripsi</label><textarea name="desk" maxlength="300">' + esc(x.desk) + '</textarea><small class="tnum" id="hitDesk">' + x.desk.length + '/300</small></div>' +
@@ -158,8 +158,8 @@
       if (e.target.name === 'lacak') $('#areaStok', m.el).hidden = !e.target.checked;
       if (e.target.type === 'file' && e.target.files[0]) {
         var drop = $('#dropFoto', m.el); drop.style.opacity = '.6';
-        kompresGambar(e.target.files[0]).then(function (g) { drop.innerHTML = '<img src="' + g.dataUrl + '" alt=""><small>Mengunggah…</small>'; return T('upload.photo', { base64: g.base64, mime: g.mime, jenis: 'produk' }); })
-          .then(function (r) { x.foto_id = r.id; drop.style.opacity = '1'; $('small', drop).textContent = 'Foto siap (' + (r.id.length > 60 ? 'demo' : 'Drive') + ')'; })
+        kompresGambar(e.target.files[0], { maksKB: 100, kecil: 480 }).then(function (g) { drop.innerHTML = '<img src="' + g.dataUrl + '" alt=""><small>Mengunggah…</small>'; return T('upload.photo', { base64: g.base64, kecil: g.kecil || '', mime: g.mime, jenis: 'produk' }); })
+          .then(function (r) { x.foto_id = r.id; drop.style.opacity = '1'; $('small', drop).textContent = 'Foto siap'; })
           .catch(function (er) { drop.style.opacity = '1'; galatToast(er); });
       }
     });
@@ -428,7 +428,7 @@
           if (!berkas) return;
           e.target.value = '';                                    // file yang sama bisa dipilih lagi
           var lama = { url: t[up], id: t[up + '_file_id'] };
-          // Pratinjau langsung dari hasil kompres; unggah ke Drive berjalan di latar.
+          // Pratinjau langsung dari hasil kompres; unggah ke server berjalan di latar.
           kompresGambar(berkas, { rasio: up === 'logo' ? 1 : 16 / 6, lebar: up === 'logo' ? 400 : 1200, transparan: up === 'logo' }).then(function (g) {
             if (ctx.basi()) return;
             t[up] = g.dataUrl;
