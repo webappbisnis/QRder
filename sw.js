@@ -1,10 +1,10 @@
 /* QRder — service worker. Aset statis: cache dulu + segarkan di latar. Navigasi: jaringan dulu, cadangan offline.
  * Permintaan ke server (Supabase / Apps Script) TIDAK PERNAH di-cache. Naikkan VERSI setiap rilis. */
-var VERSI = 'qrder-2.1.0';
-var INTI = ['./', './index.html', './manifest.webmanifest', './css/app.css?v=2.1.0', './css/pelanggan.css?v=2.1.0', './css/templat.css?v=2.1.0',
-  './js/config.js?v=2.1.0', './js/ikon.js?v=2.1.0', './js/dasar.js?v=2.1.0', './js/api.js?v=2.1.0', './js/kabar.js?v=2.1.0', './js/utama.js?v=2.1.0',
-  './js/logika/skema.js?v=2.1.0', './js/logika/inti.js?v=2.1.0', './js/logika/harga.js?v=2.1.0', './js/logika/ai-cadangan.js?v=2.1.0',
-  './js/templat.js?v=2.1.0', './js/pelanggan.js?v=2.1.0', './js/staf.js?v=2.1.0', './js/kasir.js?v=2.1.0', './icons/icon-192.png', './icons/icon.svg'];
+var VERSI = 'qrder-2.2.0';
+var INTI = ['./', './index.html', './manifest.webmanifest', './css/app.css?v=2.2.0', './css/pelanggan.css?v=2.2.0', './css/templat.css?v=2.2.0',
+  './js/config.js?v=2.2.0', './js/ikon.js?v=2.2.0', './js/dasar.js?v=2.2.0', './js/api.js?v=2.2.0', './js/kabar.js?v=2.2.0', './js/utama.js?v=2.2.0',
+  './js/logika/skema.js?v=2.2.0', './js/logika/inti.js?v=2.2.0', './js/logika/harga.js?v=2.2.0', './js/logika/ai-cadangan.js?v=2.2.0',
+  './js/templat.js?v=2.2.0', './js/pelanggan.js?v=2.2.0', './js/staf.js?v=2.2.0', './js/kasir.js?v=2.2.0', './icons/icon-192.png', './icons/icon.svg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSI).then(function (c) { return Promise.all(INTI.map(function (u) { return c.add(u).catch(function () { }); })); }));

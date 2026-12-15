@@ -7,6 +7,20 @@ var QR = QR || {};
 QR.outlet = {
   pakai: function (ctx, o) { ctx.outlet = o; ctx._set = null; ctx.db.outlet(o); },
   hariIni: function (o, ms) { return QR.t.hari(ms, o.zona_waktu || 'Asia/Jakarta'); },
+  /* Outlet yang dihapus permanen meninggalkan satu baris di PengaturanSistem ("hapus:OTL-003"): supaya ID-nya tidak pernah dipakai outlet baru
+   * (sesi owner lama tidak bisa masuk ke sana) dan kwitansi lama tetap memuat nama outletnya. */
+  JEJAK: 'hapus:',
+  info: function (ctx, id) {
+    var o = ctx.db.get('Outlet', id); if (o) return o;
+    var h = ctx.db.get('PengaturanSistem', QR.outlet.JEJAK + id); if (!h) return {};
+    var d = QR.json(h.nilai, {}) || {}; return { nama: (d.nama || id) + ' (dihapus)', nama_owner: d.nama_owner || '', alamat: '' };
+  },
+  idBaru: function (ctx) {
+    var maks = 0, lihat = function (s) { var m = String(s || '').match(/OTL-(\d+)$/); if (m && +m[1] > maks) maks = +m[1]; };
+    ctx.db.all('Outlet').forEach(function (o) { lihat(o.id_outlet); });
+    ctx.db.all('PengaturanSistem').forEach(function (r) { if (String(r.kunci).indexOf(QR.outlet.JEJAK) === 0) lihat(r.kunci); });
+    return 'OTL-' + ('00' + (maks + 1)).slice(-Math.max(3, String(maks + 1).length));
+  },
   /* Status langganan. Terkunci mulai 00.00 sehari setelah aktif_sampai (OUT-04). */
   status: function (ctx, o) {
     var hari = QR.outlet.hariIni(o, ctx.now()), sampai = String(o.aktif_sampai || '').slice(0, 10), manual = String(o.status_manual || '');
@@ -23,7 +37,7 @@ QR.EWALLET = ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja'];
 QR.admin = {
   sistem: function (ctx) {
     var s = { harga_langganan: 299000, info_pembayaran: 'Silakan transfer sesuai jumlah tagihan ke salah satu tujuan di bawah, lalu unggah bukti transfer di halaman ini.', masa_coba_hari: 14, tujuan_pembayaran: '[]' };
-    ctx.db.all('PengaturanSistem').forEach(function (r) { if (r.kunci) s[r.kunci] = r.nilai; });
+    ctx.db.all('PengaturanSistem').forEach(function (r) { if (r.kunci && String(r.kunci).indexOf(QR.outlet.JEJAK) !== 0) s[r.kunci] = r.nilai; });
     s.harga_langganan = QR.int(s.harga_langganan) || 299000; s.masa_coba_hari = QR.int(s.masa_coba_hari) || 14;
     s.tujuan_pembayaran = QR.json(s.tujuan_pembayaran, []).filter(function (t) { return t && t.nomor; });
     return s;
@@ -92,7 +106,7 @@ QR.aksi('admin.outletCreate', { peran: ['superadmin'], tulis: true }, function (
   var berkas = QR.env.outletBaru(nama);                 // buat spreadsheet + folder outlet (di luar kunci, lambat)
   var hasil = ctx.kunci(function () {
     if (QR.usernameDipakai(ctx, uname, null)) throw QR.galat('VALIDATION', 'Username owner sudah dipakai.', { username_owner: 'Sudah dipakai.' });
-    var id = QR.idBerikut(ctx, 'Outlet', 'id_outlet', 'OTL', 3), now = ctx.now(), hari = QR.t.hari(now, zona);
+    var id = QR.outlet.idBaru(ctx), now = ctx.now(), hari = QR.t.hari(now, zona);
     var coba = QR.t.tambahHari(hari, QR.admin.sistem(ctx).masa_coba_hari - 1);
     var o = { id_outlet: id, nama: nama, alamat: alamat, telepon: QR.bersih(p.telepon, 30), nama_owner: namaOwner, username_owner: uname, id_owner: 'USR-001',
       spreadsheet_id: berkas.spreadsheet_id, folder_id: berkas.folder_id, zona_waktu: zona, status_manual: '', alasan_manual: '',
@@ -133,6 +147,84 @@ QR.aksi('admin.outletUpdate', { peran: ['superadmin'], tulis: true }, function (
   });
 });
 
+/* Nama outlet yang diketik ulang harus sama (huruf besar-kecil & spasi ganda tidak dipermasalahkan). */
+QR.outlet.cocokNama = function (o, nama) {
+  var rapi = function (s) { return QR.bersih(s, 80).replace(/\s+/g, ' ').toLowerCase(); };
+  if (rapi(nama) !== rapi(o.nama)) throw QR.galat('VALIDATION', 'Nama outlet tidak sama.', { nama: 'Ketik persis: ' + o.nama });
+};
+
+/* Hapus data: riwayat transaksi satu outlet dikosongkan, outletnya tetap jalan (menu, foto, meja & QR, akun, pengaturan, stok masuk, tagihan langganan).
+ * 1. salinan disimpan dulu (QR.env.salinOutlet), 2. pesanan & rekap dihapus dan stok yang terpotong penjualan dikembalikan dalam satu simpan,
+ * 3. arsip, catatan AI, catatan aktivitas, dan mutasi penjualan dikosongkan (QR.env.kosongkanLog).
+ * Baris "penyesuaian" berreferensi hapus-data menjaga agar stok tidak dikembalikan dua kali bila langkah 3 gagal lalu diulang; langkah 3 ikut membuangnya. */
+QR.aksi('admin.outletReset', { peran: ['superadmin'], tulis: true }, function (ctx, p) {
+  var o = ctx.db.get('Outlet', p.id); if (!o) throw QR.galat('NOT_FOUND', 'Outlet tidak ditemukan.');
+  QR.outlet.cocokNama(o, p.nama);
+  if (!QR.env.kosongkanLog) throw QR.galat('TIDAK_TERSEDIA', 'Hapus Data hanya tersedia di server Supabase.');
+  QR.env.salinOutlet(o);
+  QR.outlet.pakai(ctx, o);
+  return ctx.kunci(function () {
+    var kini = QR.sekarangStr(ctx), per = {}, n = 0, tanda = [];
+    ctx.db.rentang('MutasiStok', '2000-01-01', '2999-12-31').forEach(function (m) {
+      var x = per[m.id_produk] = per[m.id_produk] || { balik: 0, habis: false };
+      if (m.jenis === 'penyesuaian') { x.balik = 0; x.habis = false; }                  // opname sudah mencatat stok sebenarnya
+      else if (m.jenis === 'penjualan' || m.jenis === 'void') { x.balik -= QR.n(m.qty); if (QR.n(m.stok_akhir) <= 0) x.habis = true; }
+    });
+    Object.keys(per).forEach(function (id) {
+      var x = per[id], pr = ctx.db.get('Produk', id); if (!pr || !x.balik) return;
+      var stok = QR.n(pr.stok) + x.balik, patch = { stok: stok }; if (pr.status === 'habis' && x.habis && stok > 0) patch.status = 'aktif';
+      ctx.db.update('Produk', id, patch);
+      tanda.push({ waktu: kini, tanggal: kini.slice(0, 10), id_produk: id, nama_produk: pr.nama, jenis: 'penyesuaian', qty: x.balik, stok_akhir: stok, referensi: 'hapus-data', oleh: ctx.u.n, keterangan: 'Data transaksi dihapus' });
+    });
+    if (tanda.length) ctx.db.append('MutasiStok', tanda);
+    ctx.db.all('DetailPesanan').forEach(function (r) { ctx.db.remove('DetailPesanan', r.id_detail); });
+    ctx.db.all('Pesanan').forEach(function (r) { ctx.db.remove('Pesanan', r.id_pesanan); n++; });
+    ctx.db.all('RekapHarian').forEach(function (r) { ctx.db.remove('RekapHarian', r.tanggal); });
+    if (tanda.length) QR.naikkanKatalog(ctx);
+    QR.env.delProp('AIHARI_' + o.id_outlet);
+    ctx.db.append('RiwayatOutlet', [{ waktu: kini, tanggal: kini.slice(0, 10), id_outlet: o.id_outlet, aksi: 'data transaksi dihapus', alasan: '', oleh: ctx.u.n }]);
+    QR.env.kosongkanLog(o, kini);                       // dijalankan setelah simpan berhasil
+    return { dikosongkan: true };
+  });
+});
+
+/* Hapus outlet permanen. Syarat: sudah terkunci, nama outlet diketik ulang, tidak ada bukti transfer yang menunggu.
+ * Urutannya: foto + data outlet + cadangan (QR.env.hapusOutlet, aman diulang) → lalu akun, QR meja, rahasia, dan baris Outlet dalam satu simpan.
+ * Bila terputus di tengah, outlet masih terlihat terkunci dan tombolnya tinggal ditekan lagi.
+ * Yang disimpan: pembayaran langganan + tagihannya, nama outlet & owner untuk kwitansi itu, dan catatan status. */
+QR.aksi('admin.outletDelete', { peran: ['superadmin'], tulis: true }, function (ctx, p) {
+  var jejak = QR.outlet.JEJAK + String(p.id || '');
+  var periksa = function () {
+    var o = ctx.db.get('Outlet', p.id); if (!o) return null;
+    if (QR.outlet.status(ctx, o).kode !== 'terkunci') throw QR.galat('VALIDATION', 'Outlet masih aktif. Klik "Kunci Manual" dulu, baru bisa dihapus.');
+    if (ctx.db.all('Pembayaran').some(function (b) { return b.id_outlet === o.id_outlet && b.status === 'Menunggu'; }))
+      throw QR.galat('VALIDATION', 'Masih ada bukti transfer yang menunggu verifikasi. Terima atau tolak dulu di menu Tagihan & Verifikasi.');
+    return o;
+  };
+  var o = periksa();
+  if (!o) { if (p.id && ctx.db.get('PengaturanSistem', jejak)) return { dihapus: true }; throw QR.galat('NOT_FOUND', 'Outlet tidak ditemukan.'); }   // diklik ulang setelah sambungan putus
+  QR.outlet.cocokNama(o, p.nama);
+  QR.env.hapusOutlet(o);                                // di luar kunci, lambat
+  return ctx.kunci(function () {
+    var x = periksa(); if (!x) return { dihapus: true };
+    var id = x.id_outlet, milik = function (t) { return ctx.db.all(t).filter(function (r) { return r.id_outlet === id; }); }, bayar = {}, simpan = 0;
+    milik('IndeksPengguna').forEach(function (r) { ctx.db.remove('IndeksPengguna', r.username); QR.env.delProp('REV_' + id + '_' + r.id_pengguna); });
+    milik('IndeksMeja').forEach(function (r) { ctx.db.remove('IndeksMeja', r.token); });
+    milik('Potongan').forEach(function (r) { ctx.db.remove('Potongan', r.id_potongan); });
+    milik('Pembayaran').forEach(function (b) { bayar[b.id_tagihan] = 1; simpan++; });
+    milik('Tagihan').forEach(function (t) {
+      if (!bayar[t.id_tagihan]) ctx.db.remove('Tagihan', t.id_tagihan);
+      else if (t.status !== 'Lunas') ctx.db.update('Tagihan', t.id_tagihan, { status: 'Batal', keterangan: 'Batal: outlet dihapus' });
+    });
+    ['GEMINI_API_KEY_', 'FONNTE_TOKEN_', 'PINOWNER_', 'AIHARI_'].forEach(function (k) { QR.env.delProp(k + id); });
+    var kini = QR.sekarangStrMaster(ctx);
+    ctx.db.insert('PengaturanSistem', [{ kunci: jejak, nilai: JSON.stringify(simpan ? { pada: kini, nama: x.nama, nama_owner: x.nama_owner } : { pada: kini }) }]);
+    ctx.db.append('RiwayatOutlet', [{ waktu: kini, tanggal: kini.slice(0, 10), id_outlet: id, aksi: 'dihapus permanen', alasan: '', oleh: ctx.u.n }]);
+    ctx.db.remove('Outlet', id);
+    return { dihapus: true, pembayaran_disimpan: simpan };
+  });
+});
+
 QR.aksi('admin.resetOwner', { peran: ['superadmin'], tulis: true }, function (ctx, p) {
   var o = ctx.db.get('Outlet', p.id); if (!o) throw QR.galat('NOT_FOUND', 'Outlet tidak ditemukan.');
   var sandi = QR.cek.sandi(p.sandi), h = QR.auth.buatHash(sandi);
@@ -157,7 +249,7 @@ QR.tagihan = {
     return t.status;
   },
   dto: function (ctx, t) {
-    var o = ctx.db.get('Outlet', t.id_outlet) || {};
+    var o = QR.outlet.info(ctx, t.id_outlet);
     return { id: t.id_tagihan, id_outlet: t.id_outlet, outlet: o.nama || t.id_outlet, periode: t.periode, kode: t.kode, nama: t.nama,
       jumlah_asal: QR.int(t.jumlah_asal), potongan: QR.int(t.potongan), jumlah: QR.int(t.jumlah), alasan_potongan: t.alasan_potongan,
       status: QR.tagihan.status(ctx, t), terbit: String(t.tanggal_terbit || '').slice(0, 10), jatuh_tempo: String(t.jatuh_tempo || '').slice(0, 10), lunas: String(t.tanggal_lunas || '').slice(0, 10) };
@@ -337,7 +429,7 @@ QR.aksi('billing.receipt', { peran: ['superadmin', 'owner'], bolehTerkunci: true
   if (!baris.length) throw QR.galat('NOT_FOUND', 'Pembayaran tidak ditemukan.');
   if (ctx.u.r === 'owner' && baris[0].id_outlet !== ctx.outlet.id_outlet) throw QR.galat('FORBIDDEN', 'Bukan milik outlet ini.');
   if (baris[0].status !== 'Terverifikasi') throw QR.galat('VALIDATION', 'Kwitansi tersedia setelah pembayaran diverifikasi.');
-  var o = ctx.db.get('Outlet', baris[0].id_outlet) || {}, no = baris[0].no_kwitansi;
+  var o = QR.outlet.info(ctx, baris[0].id_outlet), no = baris[0].no_kwitansi;
   return { no: no, kode: no + '.' + QR.tagihan.tandaTangan(no), outlet: o.nama, alamat: o.alamat, owner: o.nama_owner, tanggal: String(baris[0].diverifikasi_pada).slice(0, 10),
     metode: baris[0].metode, no_referensi: baris[0].no_referensi, jumlah: QR.int(baris[0].jumlah_transfer), verifikator: baris[0].diverifikasi_oleh,
     rincian: baris.map(function (b) { var t = ctx.db.get('Tagihan', b.id_tagihan) || {}; return { nama: t.nama, jumlah: QR.int(t.jumlah), potongan: QR.int(t.potongan) }; }) };
@@ -349,7 +441,7 @@ QR.aksi('kwitansi.verify', { publik: true }, function (ctx, p) {
   if (i < 0 || !QR.samaAman(QR.tagihan.tandaTangan(no), sig)) return { valid: false };
   var b = ctx.db.all('Pembayaran').filter(function (x) { return x.no_kwitansi === no && x.status === 'Terverifikasi'; });
   if (!b.length) return { valid: false };
-  var o = ctx.db.get('Outlet', b[0].id_outlet) || {};
+  var o = QR.outlet.info(ctx, b[0].id_outlet);
   var samar = String(o.nama || '').split(' ').map(function (w) { return w.charAt(0) + '***'; }).join(' ');
   return { valid: true, no: no, outlet: samar, tanggal: String(b[0].diverifikasi_pada).slice(0, 10), jumlah: QR.int(b[0].jumlah_transfer), jumlah_tagihan: b.length };
 });

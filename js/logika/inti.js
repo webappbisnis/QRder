@@ -3,7 +3,7 @@
  * Semua akses luar lewat QR.env yang dipasang adaptor: Kode server (Inti.gs/Db.gs) atau demo (js/demo.js).
  */
 var QR = QR || {};
-QR.VERSI = '1.0.4';                 // naikkan bersama ?v= di index.html & VERSI di sw.js; dipakai untuk mendeteksi server yang tertinggal
+QR.VERSI = '2.2.0';                 // naikkan bersama ?v= di index.html & VERSI di sw.js; dipakai untuk mendeteksi server yang tertinggal
 QR.A = QR.A || {};
 
 /* ------------------------------------------------------------------ registry aksi

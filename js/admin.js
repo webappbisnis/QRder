@@ -67,16 +67,48 @@
         '<div class="row"><input class="input" name="hari" type="number" min="1" value="30" style="max-width:110px" aria-label="Jumlah hari"><button class="btn btn-secondary btn-sm" data-aksi="perpanjang">Perpanjang (hari)</button></div>' +
         '<button class="btn btn-ghost btn-sm" data-reset style="align-self:flex-start">' + ik('kunciKey', 16) + 'Reset sandi owner</button></div>' +
         '<div><b>Tagihan</b>' + (d.tagihan.length ? d.tagihan.map(function (t) { return '<div class="row antara kecil" style="padding:6px 0;border-bottom:1px solid var(--border)"><span>' + esc(t.nama) + '</span><span><b class="tnum">' + rp(t.jumlah) + '</b> · ' + esc(t.status) + '</span></div>'; }).join('') : '<p class="kecil muted">Belum ada tagihan.</p>') + '</div>' +
-        '<div><b>Riwayat status</b>' + (d.riwayat.length ? d.riwayat.map(function (r) { return '<div class="kecil" style="padding:6px 0;border-bottom:1px dashed var(--border)"><b>' + esc(r.aksi) + '</b> · ' + esc(String(r.waktu).slice(0, 16)) + ' · ' + esc(r.oleh) + (r.alasan ? '<br><span class="muted">' + esc(r.alasan) + '</span>' : '') + '</div>'; }).join('') : '<p class="kecil muted">–</p>') + '</div></div>' });
+        '<div><b>Riwayat status</b>' + (d.riwayat.length ? d.riwayat.map(function (r) { return '<div class="kecil" style="padding:6px 0;border-bottom:1px dashed var(--border)"><b>' + esc(r.aksi) + '</b> · ' + esc(String(r.waktu).slice(0, 16)) + ' · ' + esc(r.oleh) + (r.alasan ? '<br><span class="muted">' + esc(r.alasan) + '</span>' : '') + '</div>'; }).join('') : '<p class="kecil muted">–</p>') + '</div>' +
+        '<div class="card col" style="box-shadow:none;border:1px solid var(--danger);gap:14px"><b style="color:var(--danger)">Hapus</b>' +
+        '<div class="col" style="gap:6px"><b>Hapus Data</b><p class="kecil muted">Mengosongkan riwayat pesanan dan laporan. Outlet tetap jalan: menu, QR meja, dan akun tidak berubah. Cocok setelah selesai uji coba.</p>' +
+        '<button class="btn btn-secondary btn-sm" data-kosong style="align-self:flex-start;color:var(--danger)">' + ik('hapus', 16) + 'Hapus Data</button></div><hr class="garis">' +
+        '<div class="col" style="gap:6px"><b>Hapus Permanen</b><p class="kecil muted">Menghapus outlet beserta semua isinya. ' +
+        (o.status.kode === 'terkunci' ? 'Untuk pelanggan yang berhenti sementara, cukup dikunci saja.' : 'Outlet ini masih aktif: klik <b>Kunci Manual</b> di atas dulu.') + '</p>' +
+        '<button class="btn btn-danger btn-sm" data-hapus style="align-self:flex-start"' + (o.status.kode === 'terkunci' ? '' : ' disabled') + '>' + ik('hapus', 16) + 'Hapus Permanen</button></div></div></div>' });
       m.el.addEventListener('click', function (e) {
         var t = e.target.closest('[data-aksi]');
         if (t) sibuk(t, T('admin.outletUpdate', { id: id, aksi: t.getAttribute('data-aksi'), alasan: $('[name=alasan]', m.el).value, hari: $('[name=hari]', m.el).value })).then(function () { m.tutup(); toast('Outlet diperbarui.', 'ok'); selesai(); }).catch(galatToast);
+        if (e.target.closest('[data-kosong]')) hapusDenganNama(o, HAPUS_DATA, function () { m.tutup(); selesai(); });
+        if (e.target.closest('[data-hapus]')) hapusDenganNama(o, HAPUS_PERMANEN, function () { m.tutup(); selesai(); });
         if (e.target.closest('[data-reset]')) {
           var s = sandiAcak();
           Modal.tanya('Reset sandi owner?', 'Sandi baru: <b class="mono">' + s + '</b><br>Semua sesi owner akan berakhir.', { ya: 'Reset' }).then(function (y) { if (y) T('admin.resetOwner', { id: id, sandi: s }).then(function () { salin(s); toast('Sandi owner direset dan disalin.', 'ok'); }).catch(galatToast); });
         }
       });
     }).catch(galatToast);
+  }
+
+  /* Dua jenis hapus. Keduanya minta nama outlet diketik ulang; server memeriksa syaratnya sekali lagi. */
+  var HAPUS_DATA = { aksi: 'admin.outletReset', judul: 'Hapus data', tombol: 'Hapus Data', selesai: 'Data transaksi {O} sudah dikosongkan.',
+    isi: '<p>Riwayat transaksi outlet ini dikosongkan. Lakukan saat tidak ada pesanan yang sedang berjalan.</p><div class="kecil" style="line-height:1.7"><b>Dihapus</b><ul style="margin:0 0 8px;padding-left:18px"><li>Semua pesanan, termasuk yang sedang berjalan</li>' +
+      '<li>Riwayat transaksi, laporan, dan omzet</li><li>Catatan Asisten AI dan catatan aktivitas</li></ul><b>Tetap ada</b><ul style="margin:0;padding-left:18px"><li>Menu, foto, tampilan, dan pengaturan</li><li>Meja &amp; kode QR yang sudah dicetak</li>' +
+      '<li>Akun dan PIN</li><li>Stok: yang terpotong penjualan dikembalikan</li><li>Tagihan langganan</li></ul></div>' };
+  var HAPUS_PERMANEN = { aksi: 'admin.outletDelete', judul: 'Hapus permanen', tombol: 'Hapus Permanen', selesai: 'Outlet {O} sudah dihapus.',
+    isi: '<p><b>Tidak bisa dibatalkan.</b> Yang dihapus sekarang juga:</p><ul class="kecil" style="margin:0;padding-left:18px;line-height:1.7"><li>Menu, foto, stok, dan tampilan</li><li>Meja &amp; kode QR (yang sudah dicetak tidak berlaku lagi)</li>' +
+      '<li>Semua pesanan, riwayat, dan laporan</li><li>Akun owner, kasir, dan dapur</li><li>API Key Gemini, token WhatsApp, PIN owner, dan cadangan data</li></ul><p class="kecil muted">Riwayat pembayaran langganan tetap disimpan untuk pembukuanmu.</p>' };
+  function hapusDenganNama(o, j, selesai) {
+    var rapi = function (s) { return String(s).trim().replace(/\s+/g, ' ').toLowerCase(); };
+    var m = Modal.buka({ judul: j.judul + ' ' + o.nama + '?', lebar: 'sempit', tutupLuar: false, isi: '<form class="col" style="gap:12px">' + j.isi +
+      '<div class="field"><label>Ketik <b>' + esc(o.nama) + '</b> untuk melanjutkan</label><input name="nama" autocomplete="off" autocapitalize="none" spellcheck="false"></div></form>',
+      kaki: '<button class="btn btn-secondary" data-tutup>Batal</button><button class="btn btn-danger" data-ok disabled>' + j.tombol + '</button>' });
+    var f = $('form', m.el), inp = $('[name=nama]', f), ok = $('[data-ok]', m.el), jalan = false, cocok = function () { return rapi(inp.value) === rapi(o.nama); };
+    inp.oninput = function () { if (!jalan) ok.disabled = !cocok(); };
+    f.onsubmit = function (e) { e.preventDefault(); if (!ok.disabled) ok.click(); };
+    ok.onclick = function () {
+      if (jalan || !cocok()) return; jalan = true;
+      sibuk(ok, T(j.aksi, { id: o.id, nama: inp.value }, { batasMs: 150000 }), 'Menghapus…').then(function () {
+        m.tutup(); toast(j.selesai.replace('{O}', function () { return o.nama; }), 'ok', 5000); selesai();
+      }, function (er) { jalan = false; if (!tampilGalat(f, er)) galatToast(er); });
+    };
   }
 
   /* ------------------------------------------------------------------ TAGIHAN & VERIFIKASI (QRder Billing) */

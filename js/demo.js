@@ -130,6 +130,17 @@
       ai: aiDemo,
       wa: { kirim: function (o) { console.info('[demo] WA ke ' + o.target + ':\n' + o.pesan); return { ok: true, id: 'demo-' + acak(6) }; } },
       outletBaru: function () { return { spreadsheet_id: 'demo-' + acak(8), folder_id: 'demo-folder' }; },
+      salinOutlet: function () { },
+      kosongkanLog: function (o, batas) {
+        var a = String(o.spreadsheet_id) + '|', mt = S.tabel[a + 'MutasiStok'] || [];
+        ['ArsipPesanan', 'ArsipDetail', 'LogAI', 'LogAktivitas'].forEach(function (t) { S.tabel[a + t] = []; });
+        S.tabel[a + 'MutasiStok'] = mt.filter(function (m) { return m.referensi !== 'hapus-data' && !((m.jenis === 'penjualan' || m.jenis === 'void') && String(m.waktu) <= batas); });
+        simpanStore();
+      },
+      hapusOutlet: function (o) {
+        var awalan = String(o.spreadsheet_id) + '|'; if (awalan === '|') return;
+        [S.tabel, S.versi, idx].forEach(function (x) { Object.keys(x).forEach(function (k) { if (k.indexOf(awalan) === 0) delete x[k]; }); }); simpanStore();
+      },
       log: function (s) { console.warn(s); }
     };
   }
