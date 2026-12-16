@@ -245,7 +245,10 @@ button { cursor: pointer; }
 /* ---------------- login staf */
 .layar-tengah { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; }
 .kartu-login { width: min(420px, 100%); background: var(--bg-panel); border-radius: var(--r-panel); box-shadow: var(--sh-panel); padding: 28px 24px; display: flex; flex-direction: column; gap: 16px; }
-.kartu-login .lg-besar { width: 56px; height: 56px; border-radius: 16px; background: var(--primary); color: #fff; display: grid; place-items: center; margin: 0 auto; }
+.merek-login { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 18px; border-bottom: 1px solid var(--border); }
+.merek-login img { width: 200px; height: auto; display: block; }
+.merek-login p { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .04em; color: var(--text-muted); }
+.judul-login { text-align: center; font-size: 22px; line-height: 28px; }
 .kartu-login #areaSandi { display: flex; flex-direction: column; gap: 22px; }
 .pin-dot { display: flex; justify-content: center; gap: 14px; margin-top: 4px; }
 .pin-dot i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--primary); }

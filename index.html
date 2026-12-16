@@ -3,30 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>QRder — Pesan dari meja</title>
-  <meta name="description" content="QRder: pemesanan menu lewat QR untuk cafe dan restoran.">
+  <title>QRder — QR untuk Order</title>
+  <meta name="description" content="QRder — QR untuk Order. Pemesanan menu lewat QR untuk kafe dan restoran.">
   <meta name="theme-color" content="#9A6340">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" href="./icons/icon.svg?v=2.2.1" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2.2.1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="QRder">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
-  <link rel="stylesheet" href="./css/app.css?v=2.2.0">
-  <script>window.QRDER_VERSI = '2.2.0';</script>
-  <style>#app { min-height: 100dvh; } .splash { min-height: 100dvh; display: grid; place-items: center; } .splash span { width: 56px; height: 56px; border-radius: 16px; background: #9A6340; display: block; animation: denyut 1s infinite; }</style>
+  <link rel="stylesheet" href="./css/app.css?v=2.2.1">
+  <script>window.QRDER_VERSI = '2.2.1';   /* versi berkas tampilan (penanda cache); versi aplikasi = QR.VERSI di inti.js */</script>
+  <style>#app { min-height: 100dvh; } .splash { min-height: 100dvh; display: grid; place-items: center; } .splash img { width: 168px; height: auto; display: block; animation: denyut-logo 1.2s infinite; } @keyframes denyut-logo { 50% { opacity: .35; } }</style>
 </head>
 <body>
   <div id="muat" aria-hidden="true"></div>
-  <div id="app"><div class="splash" aria-label="Memuat"><span></span></div></div>
+  <div id="app"><div class="splash" aria-label="Memuat"><img src="./icons/logo.svg?v=2.2.1" alt="QRder" width="168" height="46"></div></div>
   <noscript><p style="padding:24px">QRder membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
-  <script src="./js/config.js?v=2.2.0"></script>
-  <script defer src="./js/ikon.js?v=2.2.0"></script>
-  <script defer src="./js/dasar.js?v=2.2.0"></script>
-  <script defer src="./js/api.js?v=2.2.0"></script>
-  <script defer src="./js/kabar.js?v=2.2.0"></script>
-  <script defer src="./js/utama.js?v=2.2.0"></script>
+  <script src="./js/config.js?v=2.2.1"></script>
+  <script defer src="./js/ikon.js?v=2.2.1"></script>
+  <script defer src="./js/dasar.js?v=2.2.1"></script>
+  <script defer src="./js/api.js?v=2.2.1"></script>
+  <script defer src="./js/kabar.js?v=2.2.1"></script>
+  <script defer src="./js/utama.js?v=2.2.1"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
-  "name": "QRder — Pesan dari meja",
+  "name": "QRder — QR untuk Order",
   "short_name": "QRder",
-  "description": "Pemesanan menu lewat QR untuk cafe dan restoran: kasir, dapur, dan dashboard owner.",
+  "description": "QR untuk Order. Pemesanan menu lewat QR untuk kafe dan restoran: kasir, dapur, dan dashboard owner.",
   "lang": "id",
   "start_url": "./#/masuk",
   "scope": "./",
@@ -13,7 +13,7 @@
     { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
     { "name": "Kasir", "url": "./#/kasir" },

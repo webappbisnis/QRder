@@ -102,7 +102,7 @@
       var label = function (id) { return id === 'kasir' && me.peran === 'owner' ? 'Pesanan' : MENU[id][0]; };
       var st = out.status || {};
       app().innerHTML = '<div class="shell" id="shell"><aside class="sidebar" aria-label="Navigasi">' +
-        '<div class="sb-logo"><span class="lg">' + (out.logo ? '<img src="' + esc(out.logo) + '" alt="">' : ik(admin ? 'perisai' : 'kopi', 22)) + '</span><div><b>' + esc(admin ? 'QRder Admin' : out.nama || 'QRder') + '</b><small>' + esc(admin ? 'Panel Super admin' : 'QRder · ' + ({ owner: 'Owner', kasir: 'Kasir', dapur: 'Dapur' })[me.peran]) + '</small></div></div>' +
+        '<div class="sb-logo"><span class="lg">' + (out.logo ? '<img src="' + esc(out.logo) + '" alt="">' : admin ? '<img src="./icons/icon.svg?v=' + W.QRDER_VERSI + '" alt="">' : ik('kopi', 22)) + '</span><div><b>' + esc(admin ? 'QRder Admin' : out.nama || 'QRder') + '</b><small>' + esc(admin ? 'Panel Super admin' : 'QRder · ' + ({ owner: 'Owner', kasir: 'Kasir', dapur: 'Dapur' })[me.peran]) + '</small></div></div>' +
         '<nav class="nav">' + menu.map(function (id) { return '<a href="#/' + id + '" data-nav="' + id + '" title="' + esc(label(id)) + '">' + ik(MENU[id][1], 20) + '<span>' + esc(label(id)) + '</span>' + (id === 'kasir' || id === 'dapur' ? '<b class="bdg" data-bdg="' + id + '" hidden></b>' : '') + '</a>'; }).join('') + '</nav>' +
         '<div class="sb-bawah nav">' + ((b.menu || []).indexOf('pengaturan') >= 0 ? '<a href="#/pengaturan" data-nav="pengaturan" title="Pengaturan">' + ik('settings', 20) + '<span>Pengaturan</span></a>' : '') +
         '<a href="#" data-akun title="Akun">' + ik('orang', 20) + '<span class="trunc">' + esc(me.nama) + '</span></a>' +
@@ -169,7 +169,7 @@
       var demo = W.MODE_DEMO ? '<div class="note info col" style="gap:8px"><b>Mode demo — akun contoh</b><div class="row wrap">' +
         [['owner', 'demo12345', 'Owner'], ['kasir', '123456', 'Kasir'], ['dapur', '123456', 'Dapur'], ['superadmin', 'demo12345', 'Super admin']].map(function (a) { return '<button class="btn btn-secondary btn-sm" data-demo="' + a[0] + '|' + a[1] + '">' + a[2] + '</button>'; }).join('') +
         '</div><div id="demoMeja" class="kecil"></div></div>' : '';
-      ctx.el.innerHTML = '<div class="layar-tengah"><form class="kartu-login" autocomplete="on" novalidate><span class="lg-besar">' + ik('kopi', 28) + '</span><h1 style="text-align:center;font-size:28px">Masuk Staf</h1>' +
+      ctx.el.innerHTML = '<div class="layar-tengah"><form class="kartu-login" autocomplete="on" novalidate><div class="merek-login"><img src="./icons/logo.svg?v=' + W.QRDER_VERSI + '" alt="QRder" width="200" height="54"><p>QR untuk Order</p></div><h1 class="judul-login">Masuk Staf</h1>' +
         '<div class="field"><label for="un">Username</label><input id="un" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(lokal.ambil('qrder_un', '')) + '" required></div>' +
         '<div id="areaSandi"></div><div class="galat kecil bahaya-teks" id="galatMasuk" role="alert"></div>' +
         '<button class="btn btn-primary btn-lg btn-blok" type="submit">' + ik('masuk', 18) + 'Masuk</button>' +
@@ -227,7 +227,7 @@
   Router.daftar('kwitansi', {
     publik: true, judul: 'Verifikasi Kwitansi',
     render: function (ctx) {
-      ctx.el.innerHTML = '<div class="layar-tengah"><div class="kartu-login" id="kw"><div class="sk" style="height:120px"></div></div></div>';
+      ctx.el.innerHTML = '<div class="layar-tengah"><div class="kartu-login"><div class="merek-login"><img src="./icons/logo.svg?v=' + W.QRDER_VERSI + '" alt="QRder" width="200" height="54"><p>QR untuk Order</p></div><div class="col" style="gap:16px" id="kw"><div class="sk" style="height:120px"></div></div></div></div>';
       return API.panggil('kwitansi.verify', { kode: ctx.q.k || '' }, { tanpaToken: true }).then(function (d) {
         $('#kw', ctx.el).innerHTML = d.valid ? '<span style="color:var(--success);text-align:center">' + ik('perisai', 56) + '</span><h1 style="text-align:center;font-size:24px">Kwitansi asli</h1>' +
           '<div class="rincian"><div><span>Nomor</span><b>' + esc(d.no) + '</b></div><div><span>Outlet</span><span>' + esc(d.outlet) + '</span></div><div><span>Tanggal</span><span>' + tgl(d.tanggal) + '</span></div><div><span>Jumlah</span><b>' + rp(d.jumlah) + '</b></div><div><span>Tagihan</span><span>' + d.jumlah_tagihan + ' bulan</span></div></div>'
