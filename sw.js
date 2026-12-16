@@ -1,10 +1,10 @@
 /* QRder — service worker. Aset statis: cache dulu + segarkan di latar. Navigasi: jaringan dulu, cadangan offline.
  * Permintaan ke server (Supabase / Apps Script) TIDAK PERNAH di-cache. Naikkan VERSI setiap rilis. */
-var VERSI = 'qrder-2.2.1';
-var INTI = ['./', './index.html', './manifest.webmanifest', './css/app.css?v=2.2.1', './css/pelanggan.css?v=2.2.1', './css/templat.css?v=2.2.1',
-  './js/config.js?v=2.2.1', './js/ikon.js?v=2.2.1', './js/dasar.js?v=2.2.1', './js/api.js?v=2.2.1', './js/kabar.js?v=2.2.1', './js/utama.js?v=2.2.1',
-  './js/logika/skema.js?v=2.2.1', './js/logika/inti.js?v=2.2.1', './js/logika/harga.js?v=2.2.1', './js/logika/ai-cadangan.js?v=2.2.1',
-  './js/templat.js?v=2.2.1', './js/pelanggan.js?v=2.2.1', './js/staf.js?v=2.2.1', './js/kasir.js?v=2.2.1', './icons/icon-192.png', './icons/icon.svg?v=2.2.1', './icons/logo.svg?v=2.2.1'];
+var VERSI = 'qrder-2.2.2';
+var INTI = ['./', './index.html', './manifest.webmanifest', './css/app.css?v=2.2.2', './css/pelanggan.css?v=2.2.2', './css/templat.css?v=2.2.2',
+  './js/config.js?v=2.2.2', './js/ikon.js?v=2.2.2', './js/dasar.js?v=2.2.2', './js/api.js?v=2.2.2', './js/kabar.js?v=2.2.2', './js/utama.js?v=2.2.2',
+  './js/logika/skema.js?v=2.2.2', './js/logika/inti.js?v=2.2.2', './js/logika/harga.js?v=2.2.2', './js/logika/ai-cadangan.js?v=2.2.2',
+  './js/templat.js?v=2.2.2', './js/pelanggan.js?v=2.2.2', './js/staf.js?v=2.2.2', './js/kasir.js?v=2.2.2', './icons/icon-192.png', './icons/icon.svg?v=2.2.2', './icons/logo.svg?v=2.2.2'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSI).then(function (c) { return Promise.all(INTI.map(function (u) { return c.add(u).catch(function () { }); })); }));
@@ -32,8 +32,12 @@ self.addEventListener('fetch', function (e) {
   if (url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
     e.respondWith(caches.open(VERSI).then(function (c) {
       return c.match(req).then(function (h) {
-        var jaringan = fetch(req).then(function (r) { if (r.ok) c.put(req, r.clone()); return r; }).catch(function () { return h; });
-        return h || jaringan;
+        var jaringan = fetch(req).then(function (r) { if (r.ok) c.put(req, r.clone()); return r; });
+        if (h) { jaringan.catch(function () { }); return h; }
+        return jaringan.catch(function () {                        // putus: coba sekali lagi; khusus gaya, pakai versi sebelumnya bila masih tersimpan
+          return new Promise(function (ok) { setTimeout(ok, 500); }).then(function () { return fetch(req); }).then(function (r) { if (r.ok) c.put(req, r.clone()); return r; })
+            .catch(function (e) { return (/\.css$/.test(url.pathname) ? caches.match(req, { ignoreSearch: true }) : Promise.resolve()).then(function (lama) { if (lama) return lama; throw e; }); });
+        });
       });
     }));
   }

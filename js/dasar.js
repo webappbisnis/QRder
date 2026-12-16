@@ -51,8 +51,11 @@
       return p.then(function () {
         if (dimuat[src]) return dimuat[src];
         dimuat[src] = new Promise(function (ok, gagal) {
-          var s = D.createElement('script'); s.src = src + (src.indexOf('?') < 0 ? '?v=' + W.QRDER_VERSI : ''); s.onload = ok;
-          s.onerror = function () { delete dimuat[src]; gagal(new Error('Gagal memuat ' + src)); }; D.head.appendChild(s);
+          var ke = 0;
+          (function pasang() {                          // sinyal putus: ulangi sampai 3 kali sebelum menyerah
+            var s = D.createElement('script'); s.src = src + (src.indexOf('?') < 0 ? '?v=' + W.QRDER_VERSI : ''); s.onload = ok;
+            s.onerror = function () { s.remove(); if (++ke <= 3) return setTimeout(pasang, 400 * ke); delete dimuat[src]; gagal(new Error('Gagal memuat ' + src)); }; D.head.appendChild(s);
+          })();
         });
         return dimuat[src];
       });
@@ -60,7 +63,7 @@
   };
   W.muatCss = function (href) {
     if ($('link[data-css="' + href + '"]')) return;
-    var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = href + '?v=' + W.QRDER_VERSI; l.setAttribute('data-css', href); D.head.appendChild(l);
+    var l = D.createElement('link'); l.rel = 'stylesheet'; l.href = href + '?v=' + W.QRDER_VERSI; l.setAttribute('data-css', href); W.pantauGaya(l); D.head.appendChild(l);
   };
 
   /* ---------------- toast & bilah muat */
