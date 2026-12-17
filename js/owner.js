@@ -47,7 +47,7 @@
         var warnaHeat = function (v) { if (!v) return '#FEF3EA'; var t = v / maksHeat; return 'rgba(232,120,42,' + (0.15 + t * 0.85).toFixed(2) + ')'; };
         var totMet = d.metode.reduce(function (n, x) { return n + x.qty; }, 0) || 1, METN = { tunai: 'Tunai', qris: 'QRIS', edc: 'Debit', transfer: 'Transfer' }, WM = ['#F5903D', '#9A6340', '#D9BFA6', '#3B6FB6'];
         ctx.el.innerHTML = kepala('Dashboard', 'Halo, ' + esc(Sesi.me.nama) + ' — ringkasan ' + esc(Sesi.boot.outlet.nama), '<button class="btn btn-secondary btn-ikon" data-segar aria-label="Segarkan">' + ik('segar', 18) + '</button>') +
-          (d.peringatan_ai ? '<div class="banner warn" style="margin-bottom:16px">' + ik('peringatan', 18) + '<span class="grow">Gemini Pro sering mencapai batas kuota akun. Pilih Gemini Flash atau aktifkan billing di Google AI Studio.</span><a class="btn btn-secondary btn-sm" href="#/asisten">Atur Asisten</a></div>' : '') +
+          (d.peringatan_ai ? '<div class="banner warn" style="margin-bottom:16px">' + ik('peringatan', 18) + '<span class="grow">Beberapa pertanyaan pelanggan dalam 1 jam terakhir tidak terjawab AI. Tambahkan penyedia AI lain supaya asisten selalu menjawab.</span><a class="btn btn-secondary btn-sm" href="#/asisten">Atur Asisten</a></div>' : '') +
           '<div style="margin-bottom:16px">' + filterPeriode(f) + '<p class="kecil muted" style="margin-top:8px">' + tgl(d.periode.dari) + (d.periode.dari !== d.periode.sampai ? ' – ' + tgl(d.periode.sampai) : '') + '</p></div>' +
           '<div class="grid4"><div class="stat"><span class="muted">Omzet Bersih</span><span class="nilai">' + rp(k.omzet) + '</span><div>' + ubah(k.banding.omzet) + '</div></div>' +
           '<div class="stat"><span class="muted">Transaksi</span><span class="nilai">' + angka(k.transaksi) + '</span><div>' + ubah(k.banding.transaksi) + '</div></div>' +
@@ -174,7 +174,7 @@
     judul: 'Langganan', peran: ['owner'],
     render: function (ctx) {
       var self = this;
-      return Q('sub.status', {}, { ttl: 0 }).then(function (d) {
+      return Q('sub.status', {}, { paksa: true }).then(function (d) {
         if (ctx.basi()) return;
         var o = d.outlet, st = o.status, kunci = st.kode === 'terkunci';
         var belum = d.tagihan.filter(function (t) { return t.status === 'Belum Bayar' || t.status === 'Terlambat'; });
@@ -280,7 +280,7 @@
     judul: 'Pengaturan', peran: ['owner'],
     render: function (ctx) {
       var self = this;
-      return Promise.all([Q('settings.get', {}, { ttl: 0 }), Q('wa.config', {}, { ttl: 0 })]).then(function (hs) {
+      return Promise.all([Q('settings.get', {}, { paksa: true }), Q('wa.config', {}, { paksa: true })]).then(function (hs) {
         if (ctx.basi()) return;
         var s = hs[0], wa = hs[1], modeWA = wa.mode;
         var bagian = [['profil', 'Profil Outlet'], ['pajak', 'Pajak & Biaya'], ['struk', 'Struk'], ['wa', 'Struk WhatsApp'], ['jam', 'Jam Operasional'], ['bayar', 'Batas Waktu Bayar'], ['spam', 'Anti-spam'], ['keamanan', 'Keamanan']];

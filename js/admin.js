@@ -94,7 +94,7 @@
       '<li>Akun dan PIN</li><li>Stok: yang terpotong penjualan dikembalikan</li><li>Tagihan langganan</li></ul></div>' };
   var HAPUS_PERMANEN = { aksi: 'admin.outletDelete', judul: 'Hapus permanen', tombol: 'Hapus Permanen', selesai: 'Outlet {O} sudah dihapus.',
     isi: '<p><b>Tidak bisa dibatalkan.</b> Yang dihapus sekarang juga:</p><ul class="kecil" style="margin:0;padding-left:18px;line-height:1.7"><li>Menu, foto, stok, dan tampilan</li><li>Meja &amp; kode QR (yang sudah dicetak tidak berlaku lagi)</li>' +
-      '<li>Semua pesanan, riwayat, dan laporan</li><li>Akun owner, kasir, dan dapur</li><li>API Key Gemini, token WhatsApp, PIN owner, dan cadangan data</li></ul><p class="kecil muted">Riwayat pembayaran langganan tetap disimpan untuk pembukuanmu.</p>' };
+      '<li>Semua pesanan, riwayat, dan laporan</li><li>Akun owner, kasir, dan dapur</li><li>API Key AI, token WhatsApp, PIN owner, dan cadangan data</li></ul><p class="kecil muted">Riwayat pembayaran langganan tetap disimpan untuk pembukuanmu.</p>' };
   function hapusDenganNama(o, j, selesai) {
     var rapi = function (s) { return String(s).trim().replace(/\s+/g, ' ').toLowerCase(); };
     var m = Modal.buka({ judul: j.judul + ' ' + o.nama + '?', lebar: 'sempit', tutupLuar: false, isi: '<form class="col" style="gap:12px">' + j.isi +
@@ -124,7 +124,7 @@
         if (e.target.closest('[data-terbit]')) terbitkan(function () { self.render(ctx); });
       };
       var isi = $('#isiT', ctx.el), ulang = function () { self.render(ctx); };
-      if (tab === 'verifikasi') return Q('billing.pending', {}, { ttl: 0 }).then(function (list) { if (!ctx.basi()) antrean(isi, list, ulang); });
+      if (tab === 'verifikasi') return Q('billing.pending', {}, { paksa: true }).then(function (list) { if (!ctx.basi()) antrean(isi, list, ulang); });
       if (tab === 'semua') return Q('billing.list', {}).then(function (list) { if (!ctx.basi()) semuaTagihan(isi, list, ulang); });
       return Promise.all([Q('discount.list', {}), Q('admin.outlets', {})]).then(function (h) { if (!ctx.basi()) potongan(isi, h[0], h[1], ulang); });
     }
@@ -210,8 +210,8 @@
         '<button class="btn btn-primary" style="align-self:flex-start">Simpan</button></form>' +
         '<div class="col" style="gap:16px"><div class="card"><h3>Yang dilihat owner di halaman Langganan</h3><div id="pvTujuan" style="margin-top:12px"></div></div>' +
         '<div class="card"><h3>Catatan keamanan</h3><ul class="kecil muted">' + (W.SERVER_SUPABASE
-          ? '<li>Semua tabel di Supabase tertutup dari browser. Data hanya bisa dibaca dan diubah lewat server QRder.</li><li>Rahasia (kunci sesi, API Key Gemini tiap outlet, PIN owner) tersimpan di skema privat <code>qrder_privat</code>.</li><li>Lupa sandi Super admin: di SQL Editor Supabase jalankan <code>select qrder_privat.reset_superadmin();</code></li><li>Cadangan mingguan ada di Storage → <code>qrder-cadangan</code>, 4 minggu terakhir.</li>'
-          : '<li>Rahasia (kunci sesi, API Key Gemini tiap outlet, PIN owner) tersimpan di Script Properties, bukan di Sheets.</li><li>Lupa sandi Super admin: jalankan <code>resetSandiSuperAdmin()</code> di editor Apps Script.</li><li>Setelah mengedit data langsung di Google Sheets, jalankan <code>bersihkanCache()</code>.</li>') + '</ul></div></div></div>' +
+          ? '<li>Semua tabel di Supabase tertutup dari browser. Data hanya bisa dibaca dan diubah lewat server QRder.</li><li>Rahasia (kunci sesi, API Key AI tiap outlet, PIN owner) tersimpan di skema privat <code>qrder_privat</code>.</li><li>Lupa sandi Super admin: di SQL Editor Supabase jalankan <code>select qrder_privat.reset_superadmin();</code></li><li>Cadangan mingguan ada di Storage → <code>qrder-cadangan</code>, 4 minggu terakhir.</li>'
+          : '<li>Rahasia (kunci sesi, API Key AI tiap outlet, PIN owner) tersimpan di Script Properties, bukan di Sheets.</li><li>Lupa sandi Super admin: jalankan <code>resetSandiSuperAdmin()</code> di editor Apps Script.</li><li>Setelah mengedit data langsung di Google Sheets, jalankan <code>bersihkanCache()</code>.</li>') + '</ul></div></div></div>' +
         '<datalist id="daftarBank">' + ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'CIMB Niaga', 'Permata', 'BTN', 'Danamon', 'OCBC', 'Bank Jago', 'SeaBank', 'blu by BCA Digital'].map(function (b) { return '<option value="' + b + '">'; }).join('') + '</datalist>';
       var f = $('#fSis', ctx.el), EW = ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja'];
       var pratinjau = function () { $('#pvTujuan', ctx.el).innerHTML = htmlTujuan(tujuan.filter(function (t) { return t.nomor; }), f.info_pembayaran.value); };

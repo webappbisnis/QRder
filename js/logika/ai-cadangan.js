@@ -1,6 +1,6 @@
 /* QRder — Rekomendasi cadangan tanpa AI (PRD §5.8.5).
- * Dijalankan di server (AI nonaktif, key belum ada, batas tercapai, Gemini gagal, hasil < 3) DAN di HP pelanggan
- * (server belum menjawab 20 detik atau gagal seketika). Hanya memakai katalog yang tersedia.
+ * Dijalankan di server (AI nonaktif, key belum ada, batas tercapai, semua penyedia AI gagal, hasil < 3) DAN di HP pelanggan
+ * (server belum menjawab 14 detik atau gagal seketika). Hanya memakai katalog yang tersedia.
  */
 var QR = QR || {};
 

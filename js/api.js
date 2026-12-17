@@ -124,6 +124,7 @@
     setelahTulis: function (minta, hasil) {
       this.epoch++; var c = this.c, self = this;
       Object.keys(c).forEach(function (k) { c[k].basi = true; c[k].tulis = true; });
+      try { sessionStorage.removeItem('swr_' + Sesi.uid()); } catch (e) { }                    // salinan sebelum TULIS tidak boleh muncul lagi saat halaman dimuat ulang
       (hasil || []).forEach(function (r, i) { var q = minta && minta[i]; if (r && r.ok && q) self.c[self.kunci(q[0], q[1])] = { d: r.data, t: Date.now(), h: hashData(r.data) }; });
     },
     hapusSemua: function () { this.c = {}; this.inflight = {}; this.epoch++; try { sessionStorage.removeItem('swr_' + Sesi.uid()); } catch (e) { } },

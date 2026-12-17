@@ -3,7 +3,7 @@
  * Semua akses luar lewat QR.env yang dipasang adaptor: Kode server (Inti.gs/Db.gs) atau demo (js/demo.js).
  */
 var QR = QR || {};
-QR.VERSI = '2.2.0';                 // naikkan bersama ?v= di index.html & VERSI di sw.js; dipakai untuk mendeteksi server yang tertinggal
+QR.VERSI = '2.3.0';                 // naikkan bersama ?v= di index.html & VERSI di sw.js; dipakai untuk mendeteksi server yang tertinggal
 QR.A = QR.A || {};
 
 /* ------------------------------------------------------------------ registry aksi
@@ -193,7 +193,7 @@ QR.DEF_SET = {
   struk_lebar_mm: 58, struk_header: '', struk_footer: 'Terima kasih!', struk_qris_file_id: '', struk_template: '', struk_wa_mode: 'kasir',
   email_rekap: '', rekap_email_aktif: 'N',
   tema_draf: '', tema_terbit: '', tema_riwayat: '[]', katalog_versi: 1,
-  ai_aktif: 'N', ai_model: 'pro', ai_nama: 'Asisten QRder', ai_avatar_file_id: '',
+  ai_aktif: 'N', ai_penyedia: '', ai_nama: 'Asisten QRder', ai_avatar_file_id: '',
   ai_sapaan: 'Hai! Lagi pengen yang kayak gimana hari ini?',
   ai_contoh_pertanyaan: '["Lagi galau, pengen yang manis","Capek, pengen yang dingin segar","Bukan kopi tapi creamy","Budget Rp30.000"]',
   ai_gaya_bahasa: 'santai', ai_produk_prioritas: '[]', ai_produk_dikecualikan: '[]',

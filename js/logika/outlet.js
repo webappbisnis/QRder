@@ -216,7 +216,7 @@ QR.aksi('admin.outletDelete', { peran: ['superadmin'], tulis: true }, function (
       if (!bayar[t.id_tagihan]) ctx.db.remove('Tagihan', t.id_tagihan);
       else if (t.status !== 'Lunas') ctx.db.update('Tagihan', t.id_tagihan, { status: 'Batal', keterangan: 'Batal: outlet dihapus' });
     });
-    ['GEMINI_API_KEY_', 'FONNTE_TOKEN_', 'PINOWNER_', 'AIHARI_'].forEach(function (k) { QR.env.delProp(k + id); });
+    QR.ai.PENYEDIA.map(function (x) { return x.prop; }).concat(['FONNTE_TOKEN_', 'PINOWNER_', 'AIHARI_']).forEach(function (k) { QR.env.delProp(k + id); });
     var kini = QR.sekarangStrMaster(ctx);
     ctx.db.insert('PengaturanSistem', [{ kunci: jejak, nilai: JSON.stringify(simpan ? { pada: kini, nama: x.nama, nama_owner: x.nama_owner } : { pada: kini }) }]);
     ctx.db.append('RiwayatOutlet', [{ waktu: kini, tanggal: kini.slice(0, 10), id_outlet: id, aksi: 'dihapus permanen', alasan: '', oleh: ctx.u.n }]);

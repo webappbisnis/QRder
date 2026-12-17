@@ -523,8 +523,8 @@
       tampil({ pesan_pembuka: c.pesan_pembuka, di_luar_topik: c.di_luar_topik, budget: c.budget_terdeteksi, sumber: 'cadangan', kartu: c.rekomendasi.map(function (r) { return { produk: peta[r.id_produk], alasan: r.alasan }; }).filter(function (k) { return k.produk; }) });
     };
     if (this.o.pratinjau && !this.o.ujiAI) return setTimeout(cadangan, 500);
-    var batas = setTimeout(cadangan, 20000);                                   // UJI-30: > 20 detik → cadangan di perangkat
-    var panggil = this.o.ujiAI ? this.o.ujiAI(teks) : T('ai.recommend', { m: this.m, teks: teks }, { diam: true, batasMs: 25000 });
+    var batas = setTimeout(cadangan, 14000);                                   // UJI-30: > 14 detik → cadangan di perangkat (server sendiri menyerah di 12 detik)
+    var panggil = this.o.ujiAI ? this.o.ujiAI(teks) : T('ai.recommend', { m: this.m, teks: teks }, { diam: true, batasMs: 18000 });
     panggil.then(function (h) { clearTimeout(batas); tampil(h); }).catch(function (er) {
       clearTimeout(batas);
       if (er.code === 'VALIDATION') { selesai = true; blok.innerHTML = '<div class="gelembung warn">' + esc(er.message) + '</div>'; return; }

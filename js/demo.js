@@ -81,20 +81,25 @@
     versi: function (t) { return S.versi[kunciTab(t)] || '0'; }
   };
 
-  /* ---------------- AI simulasi (tanpa Gemini) */
+  /* ---------------- AI simulasi (tanpa internet) */
   var aiDemo = {
-    daftarModel: function (key) { return /^(AIza|AQ\.)[\x21-\x7E]{26,}$/.test(key) ? { ok: true, models: ['gemini-pro-latest', 'gemini-flash-latest'] } : { ok: false, status: 400, models: [] }; },
-    generate: function (o) {
-      var prod = [], kat = {};
+    daftarModel: function (d) {
+      if (!/DEMO|VALID/.test(d.key)) return { ok: false, status: 401, pesan: 'Invalid API Key', models: [] };
+      return { ok: true, status: 200, models: { groq: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'], gemini: ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'],
+        openrouter: ['openrouter/free', 'google/gemma-4-31b-it:free', 'openai/gpt-oss-120b'], mistral: ['ministral-8b-latest', 'mistral-small-latest'] }[d.id].map(function (m) { return { id: m, gratis: /free$/.test(m) }; }) };
+    },
+    tanya: function (o) {
+      var prod = [], kat = {}, d = o.daftar[0], ms = { groq: 600, gemini: 1400, openrouter: 2600, mistral: 1100 }[d.id] + Math.round(Math.random() * 200);
+      if (d.id === 'mistral') return { ok: false, percobaan: [{ id: d.id, model: d.model, ok: false, jenis: 'kunci', status: 402, pesan: 'HTTP 402: Payment required', ms: 90 }] };
       String(o.system).split('\n').forEach(function (b) {
-        var x = b.split(' | '); if (x.length < 7 || !/^PRD-/.test(x[0])) return;
+        var x = b.split('|'); if (x.length < 7 || !/^PRD-/.test(x[0])) return;
         kat[x[2]] = x[2];
-        prod.push({ id: x[0], nama: x[1], kat: x[2], harga: +x[3].replace(/\D/g, ''), desk: x[4], label: x[5].replace('label: ', '').split(',').filter(Boolean), tag: x[6].replace('tag: ', '').split(',').filter(Boolean), status: 'aktif' });
+        prod.push({ id: x[0], nama: x[1], kat: x[2], harga: +x[3], desk: x[4], label: x[5].split(',').filter(Boolean), tag: x[6].split(',').filter(Boolean), status: 'aktif' });
       });
       var c = QR.aiCadangan.jalankan({ produk: prod, kategori: Object.keys(kat).map(function (k) { return { id: k, nama: k }; }) }, o.teks, {});
       c.rekomendasi.forEach(function (r) { var p = prod.filter(function (x) { return x.id === r.id_produk; })[0]; if (p && p.desk) r.alasan = (r.alasan.replace(/\.$/, '') + ' — ' + p.desk.split('.')[0].toLowerCase() + '.').slice(0, 140); });
       if (!c.di_luar_topik) c.pesan_pembuka = c.pesan_pembuka.replace('Ini pilihan yang paling cocok dengan keinginanmu:', 'Siap! Ini yang paling pas buat kamu:');
-      return { ok: true, status: 200, json: c, model: o.model, modelVersion: o.model + ' (demo)' };
+      return { ok: true, json: c, id: d.id, model: d.model + ' (demo)', ms: ms, percobaan: [{ id: d.id, model: d.model, ok: true, status: 200, ms: ms }] };
     }
   };
 
@@ -168,7 +173,7 @@
         ctx.db.insert('Pengguna', [{ id_pengguna: id, nama: x[0], username: x[1], peran: x[2], hash: hp.hash, salt: hp.salt, aktif: 'Y', gagal_login: 0, terkunci_sampai: '', login_terakhir: '' }]);
         ctx.db.insert('IndeksPengguna', [{ username: x[1], id_outlet: o.id, id_pengguna: id, peran: x[2] }]);
       });
-      QR.env.setProp('GEMINI_API_KEY_' + o.id, 'AIzaDEMO_simulasi_tanpa_internet_0000');
+      QR.env.setProp('GROQ_API_KEY_' + o.id, 'gsk_DEMO_simulasi_tanpa_internet_0000'); QR.env.setProp('GEMINI_API_KEY_' + o.id, 'AIzaDEMO_simulasi_tanpa_internet_0000');
       QR.env.setProp('PINOWNER_' + o.id, (function () { var s = 'salt-demo'; return s + ':' + QR.auth.hash('777777', s); })());
       QR.simpanSet(ctx, { ai_aktif: 'Y', ai_nama: 'Asisten Kopi Senja', ppn_persen: 11, service_persen: 5, arsip_terakhir: QR.t.tambahHari(hari, -30),
         ai_produk_prioritas: '["PRD-0002"]', struk_header: 'Wi-Fi: KopiSenja / senja123', struk_footer: 'Terima kasih! Sampai jumpa lagi.' });

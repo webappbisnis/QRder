@@ -335,7 +335,7 @@
     judul: 'Kustomisasi Menu', peran: ['owner'],
     render: function (ctx) {
       muatCss('css/pelanggan.css'); muatCss('css/templat.css');
-      return Promise.all([Q('theme.get', {}, { ttl: 0 }), Q('menu.preview', {}, { ttl: 0 }), muatSkrip(['js/templat.js', 'js/pelanggan.js'])]).then(function (h) {
+      return Promise.all([Q('theme.get', {}, { paksa: true }), Q('menu.preview', {}, { paksa: true }), muatSkrip(['js/templat.js', 'js/pelanggan.js'])]).then(function (h) {
         if (ctx.basi()) return;
         var t = h[0].draf, terbit = h[0].terbit, paket = h[1], alat = HST.studioAlat || 'hp', pv = null, kotor = h[0].beda, naik = {};
         var urlGbr = function (o) { o.logo = o.logo_file_id ? QR.urlFoto(o.logo_file_id, 200) : (paket.outlet.logo || ''); o.banner = o.banner_file_id ? QR.urlFoto(o.banner_file_id, 1200) : ''; return o; };
@@ -462,28 +462,60 @@
     judul: 'Asisten AI', peran: ['owner'],
     render: function (ctx) {
       var self = this;
-      return Q('ai.settings.get', {}, { ttl: 0 }).then(function (s) {
+      return Q('ai.settings.get', {}, { paksa: true }).then(function (s) {
         if (ctx.basi()) return;
-        var kat = Komp.katalog(), kunciOk = s.key.ada, st = s.key.status, contoh = s.contoh.slice(), prio = s.prioritas.slice(), kec = s.dikecualikan.slice(), model = s.model;
-        var pill = function (x) { if (!x) return ''; var w = { ok: ['#DCFCE7', '#166534', 'cekBulat'], gagal: ['#FEE2E2', '#991B1B', 'peringatan'], peringatan: ['#FEF3C7', '#92400E', 'peringatan'] }[x.kode] || ['#DBEAFE', '#1D4ED8', 'info']; return '<span class="row kecil tebal" style="background:' + w[0] + ';color:' + w[1] + ';padding:8px 14px;border-radius:999px;align-self:flex-start">' + ik(w[2], 16) + esc(x.pesan || (x.kode === 'ok' ? 'Koneksi berhasil · ' + (model === 'flash' ? 'Gemini Flash' : 'Gemini Pro') + ' siap digunakan' : '')) + '</span>'; };
+        var kat = Komp.katalog(), kunciOk = s.key.ada, contoh = s.contoh.slice(), prio = s.prioritas.slice(), kec = s.dikecualikan.slice();
+        /* ---- penyedia AI: urutan = urutan dicoba */
+        var detik = function (ms) { return (Math.max(100, ms) / 1000).toFixed(1).replace('.', ',') + ' detik'; };
+        var SEBAB = { kuota: 'kuota habis', kunci: 'kunci ditolak atau saldo kosong', model: 'model tidak tersedia', bentuk: 'pengaturan ditolak', server: 'server bermasalah', isi: 'jawaban tidak terbaca', lambat: 'terlalu lama menjawab' };
+        var namaModel = function (m) { return m === 'openrouter/free' ? 'model gratis' : String(m || '').replace(/^[\w.-]+\//, '').replace(/:free/, ''); };
+        var lencana = function (x) {
+          if (!x.key.ada) return ['bd-netral', 'Kunci belum diisi'];
+          if (!x.aktif) return ['bd-netral', 'Nonaktif'];
+          if (x.status && x.status.kode === 'gagal') return ['bd-bahaya', 'Kunci ditolak'];
+          if (x.jeda) return ['bd-warn', { kuota: 'Kuota habis', kunci: 'Ditolak', lambat: 'Sedang lambat' }[x.jeda.jenis] || 'Bermasalah'];
+          if (x.status && x.status.kode === 'peringatan') return ['bd-warn', 'Perlu dicek'];
+          return ['bd-ok', 'Siap'];
+        };
+        var kotakPenyedia = function (x, i, n) {
+          var l = lencana(x), h = x.hari, ada = {}, opsi = '<option value="">Otomatis (' + esc(namaModel(x.auto)) + ')</option>';
+          x.models.forEach(function (m) { ada[m.id] = 1; opsi += '<option value="' + esc(m.id) + '"' + (m.id === x.model ? ' selected' : '') + '>' + esc(namaModel(m.id)) + (m.gratis && m.id !== 'openrouter/free' ? ' · gratis' : '') + '</option>'; });
+          if (x.model && !ada[x.model]) opsi += '<option value="' + esc(x.model) + '" selected>' + esc(namaModel(x.model)) + '</option>';
+          return '<form class="prov' + (x.key.ada && x.aktif ? '' : ' redup') + '" data-prov="' + x.id + '"><div class="prov-atas"><span class="prov-no">' + (i + 1) + '</span><b>' + esc(x.nama) + '</b><span class="badge ' + l[0] + '">' + l[1] + '</span><span class="grow"></span>' +
+            '<button type="button" class="btn btn-ghost btn-sm btn-ikon" data-prov-geser="-1" aria-label="Naikkan ' + esc(x.nama) + '"' + (i ? '' : ' disabled') + '><span class="putar-atas">' + ik('bawah', 16) + '</span></button>' +
+            '<button type="button" class="btn btn-ghost btn-sm btn-ikon" data-prov-geser="1" aria-label="Turunkan ' + esc(x.nama) + '"' + (i < n - 1 ? '' : ' disabled') + '>' + ik('bawah', 16) + '</button>' +
+            '<label class="saklar" title="Pakai penyedia ini"><input type="checkbox" data-prov-aktif aria-label="Pakai ' + esc(x.nama) + '"' + (x.key.ada ? (x.aktif ? ' checked' : '') : ' disabled') + '><i></i></label></div>' +
+            '<small class="muted">' + esc(x.info) + '</small>' +
+            (x.key.ada ? '<div class="prov-isi"><div class="field"><span class="label">API Key</span><span class="input mono trunc" style="background:var(--bg-panel);line-height:44px;padding-top:0;padding-bottom:0">' + esc(x.key.samar) + '</span></div>' +
+              '<div class="field"><label>Model</label><select class="input" data-prov-model>' + opsi + '</select></div></div>' : '') +
+            '<div class="field"' + (x.key.ada ? ' hidden' : '') + ' data-prov-baru><div class="row"><input class="input mono grow" name="key" placeholder="Tempel API Key' + (x.contoh ? ' (' + esc(x.contoh) + ')' : '') + '" autocomplete="off" spellcheck="false" aria-label="API Key ' + esc(x.nama) + '" style="min-width:0"><button class="btn btn-secondary">' + ik('petir', 18) + 'Simpan & Uji</button></div></div>' +
+            (x.status && x.status.kode !== 'ok' ? '<div class="note ' + (x.status.kode === 'gagal' ? 'bahaya' : 'warn') + ' kecil">' + ik('peringatan', 16) + '<span>' + esc(x.status.pesan) + '</span></div>' : '') +
+            (x.key.ada ? '<div class="prov-kaki kecil muted"><span>Hari ini: ' + h.ok + ' berhasil' + (h.ok ? ' · rata-rata ' + detik(h.rata_ms) : '') + (h.gagal ? ' · ' + h.gagal + ' gagal' : '') + '</span>' +
+              (h.galat ? '<span title="' + esc(h.galat.pesan) + '">Terakhir gagal ' + esc(h.galat.jam) + ': ' + (SEBAB[h.galat.jenis] || 'bermasalah') + '</span>' : '') + '</div>' : '') +
+            '<div class="prov-kaki prov-aksi kecil">' + (x.key.ada ? '<button type="button" class="btn btn-ghost btn-sm" data-prov-uji>' + ik('petir', 14) + 'Uji ulang</button><button type="button" class="btn btn-ghost btn-sm" data-prov-ganti>Ganti kunci</button><button type="button" class="btn btn-ghost btn-sm bahaya" data-prov-hapus>Hapus kunci</button>' : '') +
+            '<a href="' + esc(x.tautan) + '" target="_blank" rel="noopener">' + (x.key.ada ? 'Buka ' + esc(x.nama) : 'Buat API Key di ' + esc(x.nama)) + '</a></div></form>';
+        };
+        var isiPenyedia = function () {
+          if (!s.penyedia) return '<div class="note warn">' + ik('peringatan', 18) + '<span>Pilihan penyedia AI muncul setelah server QRder diperbarui ke versi terbaru.</span></div>';
+          var siap = s.penyedia.filter(function (x) { return x.key.ada && x.aktif; }).length;
+          return '<div><h2>Penyedia AI</h2><p class="kecil muted" style="margin-top:4px">Dicoba dari atas ke bawah. Bila yang di atas gagal, kuotanya habis, atau lambat, penyedia di bawahnya langsung menggantikan.</p></div>' +
+            (siap === 1 ? '<div class="note info kecil">' + ik('info', 16) + '<span>Baru satu penyedia yang siap. Isi satu lagi supaya asisten tetap menjawab saat penyedia ini bermasalah.</span></div>' : '') +
+            s.penyedia.map(function (x, i) { return kotakPenyedia(x, i, s.penyedia.length); }).join('');
+        };
         var produkPilih = function (nama, arr) { return '<div class="row wrap" data-multi="' + nama + '">' + kat.produk.map(function (p) { return '<button type="button" class="chip kecil' + (arr.indexOf(p.id) >= 0 ? ' on' : '') + '" data-pid="' + p.id + '">' + esc(p.nama) + '</button>'; }).join('') + '</div>'; };
-        ctx.el.innerHTML = kepala('Asisten AI', 'Gemini dari Google AI Studio memakai API Key milik usaha Anda. Biaya & kuota ditanggung akun AI Studio usaha.') +
-          (s.peringatan ? '<div class="banner warn" style="margin-bottom:16px">' + ik('peringatan', 18) + '<span class="grow">Gemini Pro sering mencapai batas kuota akun. Pilih Gemini Flash atau aktifkan billing di Google AI Studio.</span><button class="btn btn-secondary btn-sm" data-pakai-flash>Pakai Gemini Flash</button><button class="btn btn-ghost btn-sm btn-ikon" data-tutup-warn aria-label="Tutup">' + ik('x', 16) + '</button></div>' : '') +
-          '<div class="grid2" style="align-items:start;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)"><form class="card col" style="gap:18px" id="fAI">' +
-          '<label class="saklar"><input type="checkbox" name="aktif"' + (s.aktif ? ' checked' : '') + (kunciOk ? '' : ' disabled') + '><i></i><b>Aktifkan Asisten AI</b></label>' + (kunciOk ? '' : '<small class="muted" style="margin-top:-12px">Simpan API Key yang lolos Uji Koneksi untuk mengaktifkan.</small>') +
-          '<div class="field"><span class="label">API Key Google AI Studio</span>' + (kunciOk ? '<div class="row"><span class="input mono row" style="background:var(--bg-panel)">' + esc(s.key.samar) + '</span><button type="button" class="btn btn-ghost" data-ganti>Ganti</button><button type="button" class="btn btn-ghost bahaya" data-hapus-key>Hapus</button></div>' : '') +
-          '<div class="row" id="areaKey"' + (kunciOk ? ' hidden' : '') + '><input class="input mono" name="key" placeholder="Tempel API Key Google AI Studio (AQ.… atau AIza…)" autocomplete="off" spellcheck="false"><button type="button" class="btn btn-secondary" data-uji>' + ik('petir', 18) + 'Uji Koneksi</button></div>' +
-          '<div id="stKey">' + pill(st) + '</div><small>Gunakan API Key dari akun Google AI Studio milik usaha Anda. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Cara membuat API Key</a></small></div>' +
-          '<div class="field"><span class="label">Model AI</span><div class="grid2">' + [['pro', 'Gemini Pro', 'Paling cerdas (bawaan)'], ['flash', 'Gemini Flash', 'Lebih hemat & cepat']].map(function (x) { return '<button type="button" class="card" data-model="' + x[0] + '" style="text-align:left;border:1.5px solid ' + (model === x[0] ? 'var(--primary);background:var(--accent-soft)' : 'var(--border)') + ';box-shadow:none"><b>' + x[1] + '</b><div class="kecil muted">' + x[2] + '</div></button>'; }).join('') + '</div><small>Memakai tingkat gratis AI Studio? Gemini Flash lebih jarang terkena batas kuota.</small></div>' +
+        ctx.el.innerHTML = kepala('Asisten AI', 'Memakai API Key milik usaha Anda. Biaya & kuota mengikuti akun Anda di tiap penyedia.') +
+          (s.peringatan ? '<div class="banner warn" style="margin-bottom:16px">' + ik('peringatan', 18) + '<span class="grow">Beberapa pertanyaan pelanggan dalam 1 jam terakhir tidak terjawab AI. Tambahkan penyedia lain atau tekan Uji ulang untuk melihat sebabnya.</span><button class="btn btn-ghost btn-sm btn-ikon" data-tutup-warn aria-label="Tutup">' + ik('x', 16) + '</button></div>' : '') +
+          '<div class="grid2 ai-dua"><div class="col" style="gap:16px"><div class="card col" style="gap:14px" id="kPenyedia">' + isiPenyedia() + '</div><form class="card col" style="gap:18px" id="fAI">' +
+          '<label class="saklar"><input type="checkbox" name="aktif"' + (s.aktif ? ' checked' : '') + (kunciOk ? '' : ' disabled') + '><i></i><b>Aktifkan Asisten AI</b></label><small class="muted" style="margin-top:-12px" id="infoKunci"' + (kunciOk ? ' hidden' : '') + '>Isi minimal satu API Key di atas untuk mengaktifkan.</small>' +
           '<div class="grid2"><div class="field"><label>Nama Asisten</label><input name="nama" value="' + esc(s.nama) + '" maxlength="40"></div><div class="field"><span class="label">Avatar</span><div class="row"><span class="avatar" id="pvAva">' + (s.avatar ? '<img src="' + esc(s.avatar) + '">' : '☕') + '</span><label class="btn btn-secondary btn-sm">' + ik('unggah', 16) + 'Unggah<input type="file" accept="image/*" hidden data-ava></label></div></div></div>' +
           '<div class="field"><label>Sapaan Pembuka</label><input name="sapaan" value="' + esc(s.sapaan) + '" maxlength="160"></div>' +
           '<div class="field"><span class="label">Contoh Pertanyaan (maks 6)</span><div class="row wrap" id="contoh"></div><div class="row"><input class="input" id="contohBaru" placeholder="Tambah contoh…" maxlength="60"><button type="button" class="btn btn-secondary btn-sm" data-contoh-tambah>' + ik('plus', 16) + '</button></div></div>' +
           '<div class="field"><span class="label">Gaya Bahasa</span><div class="seg">' + [['santai', 'Santai'], ['sopan', 'Sopan'], ['formal', 'Formal']].map(function (g) { return '<button type="button" data-gaya="' + g[0] + '" class="' + (s.gaya === g[0] ? 'on' : '') + '">' + g[1] + '</button>'; }).join('') + '</div></div>' +
           '<details><summary class="tebal" style="cursor:pointer">Produk Prioritas & Dikecualikan</summary><div class="field" style="margin-top:10px"><span class="label">Prioritas</span>' + produkPilih('prio', prio) + '</div><div class="field" style="margin-top:10px"><span class="label">Dikecualikan</span>' + produkPilih('kec', kec) + '</div></details>' +
-          '<div class="grid3"><div class="field"><label>Batas per meja</label><input name="batas_meja" type="number" min="1" value="' + s.batas_meja + '"><small>per 10 menit</small></div><div class="field"><label>Batas per menit</label><input name="batas_menit" type="number" min="1" value="' + s.batas_menit + '"><small>Sesuaikan dengan kuota akun AI Studio</small></div><div class="field"><label>Batas harian</label><input name="batas_harian" type="number" min="1" value="' + s.batas_harian + '"></div></div>' +
+          '<div class="grid3"><div class="field"><label>Batas per meja</label><input name="batas_meja" type="number" min="1" value="' + s.batas_meja + '"><small>per 10 menit</small></div><div class="field"><label>Batas per menit</label><input name="batas_menit" type="number" min="1" value="' + s.batas_menit + '"><small>untuk seluruh outlet</small></div><div class="field"><label>Batas harian</label><input name="batas_harian" type="number" min="1" value="' + s.batas_harian + '"></div></div>' +
           '<div><div class="row antara kecil"><span>Hari ini</span><b class="tnum">' + s.pemakaian.hari_ini + ' / ' + s.batas_harian + '</b></div><div class="bar-h" style="margin-top:6px"><i style="width:' + Math.min(100, s.pemakaian.hari_ini / s.batas_harian * 100) + '%"></i></div></div>' +
-          '<button type="button" class="btn btn-primary" data-simpan style="align-self:flex-start">Simpan Pengaturan</button></form>' +
-          '<div class="col" style="gap:16px;position:sticky;top:16px"><div class="card col" style="gap:12px"><h2>Uji Coba</h2><p class="kecil muted">Hasil persis seperti yang dilihat pelanggan.</p><form class="ai-input" id="fUji" style="position:static"><input name="teks" placeholder="Contoh: lagi capek pengen yang segar" maxlength="200"><button class="btn btn-ikon" style="background:var(--primary);color:#fff;border-radius:50%" aria-label="Uji">' + ik('kirim', 18) + '</button></form><div id="hasilUji" class="col" style="gap:10px"></div></div>' +
+          '<button type="button" class="btn btn-primary" data-simpan style="align-self:flex-start">Simpan Pengaturan</button></form></div>' +
+          '<div class="col" style="gap:16px;position:sticky;top:16px"><div class="card col" style="gap:12px"><h2>Uji Coba</h2><p class="kecil muted">Tanya seperti pelanggan, lihat penyedia mana yang menjawab dan seberapa cepat.</p><form class="ai-input" id="fUji" style="position:static"><input name="teks" placeholder="Contoh: lagi capek pengen yang segar" maxlength="200"><button class="btn btn-ikon" style="background:var(--primary);color:#fff;border-radius:50%" aria-label="Uji">' + ik('kirim', 18) + '</button></form><div id="hasilUji" class="col" style="gap:10px"></div></div>' +
           '<div class="card"><b>Permintaan 7 hari: ' + angka(s.pemakaian.tujuh_hari) + '</b> · Dijawab dari cache ' + s.pemakaian.persen_cache + '%</div></div></div>';
         muatCss('css/pelanggan.css');
         var f = $('#fAI', ctx.el), gaya = s.gaya, avaId = s.avatar_id;
@@ -491,26 +523,56 @@
         gambarContoh();
         var simpan = function (btn, ekstra) {
           var d = dataForm(f);
-          return sibuk(btn, T('ai.settings.save', Object.assign({ aktif: d.aktif, nama: d.nama, avatar_id: avaId, sapaan: d.sapaan, contoh: contoh, gaya: gaya, prioritas: prio, dikecualikan: kec, model: model, batas_meja: d.batas_meja, batas_menit: d.batas_menit, batas_harian: d.batas_harian }, ekstra || {})))
+          return sibuk(btn, T('ai.settings.save', Object.assign({ aktif: d.aktif, nama: d.nama, avatar_id: avaId, sapaan: d.sapaan, contoh: contoh, gaya: gaya, prioritas: prio, dikecualikan: kec, model: s.model, batas_meja: d.batas_meja, batas_menit: d.batas_menit, batas_harian: d.batas_harian }, ekstra || {})))
             .then(function () { toast('Pengaturan asisten disimpan.', 'ok'); segarkanBoot(); }).catch(function (er) { if (!tampilGalat(f, er)) galatToast(er); throw er; });
+        };
+        /* Hanya kartu penyedia yang digambar ulang, isian lain di halaman tidak hilang. */
+        var segarkanPenyedia = function () {
+          return T('ai.settings.get', {}).then(function (b) {
+            if (ctx.basi()) return;
+            s.penyedia = b.penyedia; $('#kPenyedia', ctx.el).innerHTML = isiPenyedia();
+            f.aktif.disabled = !b.key.ada; $('#infoKunci', ctx.el).hidden = b.key.ada; if (!b.key.ada) f.aktif.checked = false;
+          });
+        };
+        var simpanPenyedia = function () {
+          $('#kPenyedia', ctx.el).innerHTML = isiPenyedia();
+          return T('ai.provider.save', { penyedia: s.penyedia.map(function (x) { return { id: x.id, aktif: x.aktif, model: x.model }; }) })
+            .then(function () { toast('Penyedia AI disimpan.', 'ok'); }, function (er) { galatToast(er); return segarkanPenyedia(); });
+        };
+        var provDari = function (el) { var id = el.closest('[data-prov]').getAttribute('data-prov'); return s.penyedia.filter(function (x) { return x.id === id; })[0]; };
+        var ujiPenyedia = function (btn, x, key) {
+          var fp = btn.closest('form');
+          return sibuk(btn, T('ai.key.test', { penyedia: x.id, key: key || '' }), 'Menguji…').then(function (r) {
+            toast(x.nama + ': ' + r.pesan, r.kode === 'ok' ? 'ok' : r.kode === 'gagal' ? 'galat' : 'warn');
+            if (r.kode === 'gagal' && key) { tampilGalat(fp, { fields: { key: r.pesan } }); return; }
+            var pertama = key && !kunciOk; kunciOk = true;
+            return segarkanPenyedia().then(function () { if (pertama && !f.aktif.checked) toast('Nyalakan "Aktifkan Asisten AI" lalu Simpan Pengaturan supaya pelanggan bisa memakainya.', 'info'); });
+          }).catch(function (er) { if (!tampilGalat(fp, er)) galatToast(er); });
+        };
+        $('#kPenyedia', ctx.el).onsubmit = function (e) { e.preventDefault(); ujiPenyedia($('[data-prov-baru] button', e.target), provDari(e.target), e.target.key.value); };
+        $('#kPenyedia', ctx.el).onchange = function (e) {
+          var t = e.target;
+          if (t.hasAttribute('data-prov-aktif')) { provDari(t).aktif = t.checked; simpanPenyedia(); }
+          if (t.hasAttribute('data-prov-model')) { provDari(t).model = t.value; simpanPenyedia(); }
         };
         ctx.el.onclick = function (e) {
           var t;
-          if ((t = e.target.closest('[data-uji]'))) {
-            sibuk(t, T('ai.key.test', { key: f.key.value, model: model }), 'Menguji…').then(function (r) {
-              $('#stKey', ctx.el).innerHTML = pill(r);
-              if (r.kode !== 'gagal') { toast('API Key disimpan.', 'ok'); setTimeout(function () { self.render(ctx); }, 600); }
-            }).catch(function (er) { if (!tampilGalat(f, er)) galatToast(er); });
+          if ((t = e.target.closest('[data-prov-geser]'))) {
+            var px = provDari(t), dari = s.penyedia.indexOf(px), arah = +t.getAttribute('data-prov-geser'); s.penyedia.splice(dari, 1); s.penyedia.splice(dari + arah, 0, px); simpanPenyedia();
+            var tj = $('[data-prov="' + px.id + '"] [data-prov-geser="' + arah + '"]', ctx.el); if (tj && tj.disabled) tj = $('[data-prov="' + px.id + '"] [data-prov-geser="' + -arah + '"]', ctx.el); if (tj) tj.focus();
           }
-          if (e.target.closest('[data-ganti]')) { $('#areaKey', ctx.el).hidden = false; f.key.focus(); }
-          if (e.target.closest('[data-hapus-key]')) Modal.tanya('Hapus API Key?', 'Asisten AI akan dinonaktifkan dan pelanggan mendapat rekomendasi cadangan.', { ya: 'Hapus', bahaya: true }).then(function (y) { if (y) T('ai.key.delete', {}).then(function () { self.render(ctx); }).catch(galatToast); });
-          if ((t = e.target.closest('[data-model]'))) { model = t.getAttribute('data-model'); $$('[data-model]', ctx.el).forEach(function (b) { var on = b === t; b.style.border = '1.5px solid ' + (on ? 'var(--primary)' : 'var(--border)'); b.style.background = on ? 'var(--accent-soft)' : ''; }); }
+          if ((t = e.target.closest('[data-prov-uji]'))) ujiPenyedia(t, provDari(t), '');
+          if ((t = e.target.closest('[data-prov-ganti]'))) { var bk = $('[data-prov-baru]', t.closest('form')); bk.hidden = !bk.hidden; if (!bk.hidden) $('input', bk).focus(); }
+          if ((t = e.target.closest('[data-prov-hapus]'))) {
+            var ph = provDari(t), lain = s.penyedia.some(function (x) { return x.id !== ph.id && x.key.ada; });
+            Modal.tanya('Hapus API Key ' + ph.nama + '?', lain ? 'Asisten tetap berjalan memakai penyedia lain.' : 'Ini kunci terakhir. Asisten AI akan dinonaktifkan dan pelanggan mendapat rekomendasi cadangan.', { ya: 'Hapus', bahaya: true })
+              .then(function (y) { if (y) T('ai.key.delete', { penyedia: ph.id }).then(function () { kunciOk = lain; segarkanBoot(); return segarkanPenyedia(); }).catch(galatToast); });
+          }
           if ((t = e.target.closest('[data-gaya]'))) { gaya = t.getAttribute('data-gaya'); $$('[data-gaya]', ctx.el).forEach(function (b) { b.classList.toggle('on', b === t); }); }
           if ((t = e.target.closest('[data-pid]'))) { var arr = t.closest('[data-multi]').getAttribute('data-multi') === 'prio' ? prio : kec, id = t.getAttribute('data-pid'), i = arr.indexOf(id); if (i >= 0) arr.splice(i, 1); else arr.push(id); t.classList.toggle('on'); }
           if (e.target.closest('[data-contoh-tambah]')) { var v = $('#contohBaru', ctx.el).value.trim(); if (v && contoh.length < 6) { contoh.push(v); $('#contohBaru', ctx.el).value = ''; gambarContoh(); } else if (contoh.length >= 6) toast('Maksimal 6 contoh.', 'warn'); }
           if ((t = e.target.closest('[data-contoh-x]'))) { contoh.splice(+t.getAttribute('data-contoh-x'), 1); gambarContoh(); }
           if ((t = e.target.closest('[data-simpan]'))) simpan(t);
-          if ((t = e.target.closest('[data-pakai-flash]'))) { model = 'flash'; simpan(t).then(function () { self.render(ctx); }); }
           if (e.target.closest('[data-tutup-warn]')) T('ai.warning.dismiss', {}).then(function () { self.render(ctx); });
         };
         f.addEventListener('change', function (e) {
@@ -524,7 +586,10 @@
           T('ai.test', { teks: teks }).then(function (h) {
             out.innerHTML = '<div class="gelembung saya">' + esc(teks) + '</div><div class="gelembung' + (h.di_luar_topik ? ' info' : '') + '">' + esc(h.pesan_pembuka) + (h.budget ? ' <b>(budget ≤ ' + rp(h.budget) + ')</b>' : '') + '</div>' +
               h.kartu.map(function (k) { return '<div class="ai-kartu"><div class="foto">' + fotoHtml(k.produk) + '</div><div class="col" style="gap:4px"><div class="row antara"><b>' + esc(k.produk.nama) + '</b><span class="tnum kecil tebal">' + rp(QR.harga.efektif(k.produk, hariStr())) + '</span></div><div class="alasan">' + ik('sparkles', 14) + '<span>' + esc(k.alasan) + '</span></div></div></div>'; }).join('') +
-              '<span class="badge ' + (h.sumber === 'ai' ? 'bd-ok' : h.sumber === 'cache' ? 'bd-info' : 'bd-warn') + '">Sumber: ' + (h.sumber === 'ai' ? 'AI' : h.sumber === 'cache' ? 'Cache' : 'Cadangan') + '</span>';
+              '<div class="col kecil" style="gap:6px"><span class="badge ' + (h.sumber === 'ai' ? 'bd-ok' : 'bd-warn') + '" style="align-self:flex-start">' + (h.uji && h.uji.penyedia ? esc(h.uji.penyedia) + ' · ' + detik(h.uji.ms) : h.sumber === 'ai' ? 'Sumber: AI' : 'Sumber: Cadangan (tanpa AI)') + '</span>' +
+                (h.uji && h.uji.penyedia ? '<span class="muted">Model: ' + esc(namaModel(h.uji.model)) + '</span>' : '') +
+                ((h.uji || {}).percobaan || []).filter(function (x) { return !x.ok; }).map(function (x) { return '<span class="muted" title="' + esc(x.pesan) + '">' + esc(x.nama) + ' dilewati: ' + (SEBAB[x.jenis] || 'bermasalah') + '</span>'; }).join('') + '</div>';
+            if (s.penyedia) segarkanPenyedia();
           }).catch(function (er) { out.innerHTML = '<div class="note bahaya">' + esc(er.message) + '</div>'; });
         };
       });
