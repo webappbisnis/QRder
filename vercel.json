@@ -1,0 +1,6 @@
+{
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/:alamat([A-Za-z0-9-]+)", "destination": "/index.html" }
+  ]
+}

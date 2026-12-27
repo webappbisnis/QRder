@@ -400,7 +400,7 @@
           var tm = Object.assign({}, t), url = t.logo || paket.outlet.logo || '', sah = gambarKartu.no = (gambarKartu.no || 0) + 1;
           KartuQR.siap(tm).then(function () {
             if (ctx.basi() || sah !== gambarKartu.no) return;
-            var o = { tema: tm, usaha: paket.outlet.nama, logo: url, meja: 'Meja 05', area: 'Indoor', url: location.origin + location.pathname + '?m=contoh-kartu' };
+            var o = { tema: tm, usaha: paket.outlet.nama, logo: url, meja: 'Meja 05', area: 'Indoor', cara: !(paket.aturan || {}).bayar_online ? 'kasir' : paket.aturan.bayar_kasir ? 'dua' : 'online', url: location.origin + location.pathname + '?m=contoh-kartu' };
             $('#pvKartu', ctx.el).innerHTML = '<figure>' + KartuQR.svg(Object.assign({ jenis: 'a6' }, o)) + '<figcaption>Kartu A6</figcaption></figure><figure class="kecil-st">' + KartuQR.svg(Object.assign({ jenis: 'stiker' }, o)) + '<figcaption>Stiker 8×8 cm</figcaption></figure><p>Contoh tampilan. Cetak yang asli dari halaman <a href="#/meja">QR Meja</a> setelah template diterbitkan.</p>';
           });
         };
@@ -607,15 +607,17 @@
         if (ctx.basi()) return;
         var basis = (d.frontend || (location.origin + location.pathname)).replace(/[?#].*$/, '');
         var url = function (m) { return basis + '?m=' + encodeURIComponent(m.token); };
-        var data = function (m) { return { tema: tema, usaha: s.nama_usaha || b.outlet.nama, logo: data.logo || logoUrl, meja: m.nama, area: m.area, url: url(m), jenis: 'a6' }; };
+        var data = function (m) { return { tema: tema, usaha: s.nama_usaha || b.outlet.nama, logo: data.logo || logoUrl, meja: m.nama, area: m.area, url: url(m), cara: d.cara, jenis: 'a6' }; };
         var nmTpl = (QR.TEMPLATE.filter(function (x) { return x.id === tema.template; })[0] || QR.TEMPLATE[0]).nama;
         ctx.el.innerHTML = kepala('Meja & QR', 'Desain kartu mengikuti template menu yang terbit: ' + esc(nmTpl) + '.', '<button class="btn btn-primary" data-tambah>' + ik('plus', 18) + 'Tambah Meja</button><button class="btn btn-secondary" data-massal>Tambah Massal</button><button class="btn btn-accent" data-cetak' + (d.meja.length ? '' : ' disabled') + '>' + ik('printer', 18) + 'Cetak Semua QR</button>') +
+          (d.link ? '<section class="card col link-menu" id="linkMenu"></section>' : '') +
           (d.meja.length ? '<div class="note" style="margin-bottom:16px">' + ik('palet', 18) + '<span>Ingin desain lain? Ganti template di <a href="#/kustomisasi">Kustomisasi Menu</a>, lalu cetak ulang. Kartu yang sudah tertempel tetap bisa dipindai selama tokennya tidak diganti.</span></div><div class="grid4">' + d.meja.map(function (m) {
             return '<div class="card col" style="gap:10px;align-items:center;text-align:center' + (m.aktif ? '' : ';opacity:.6') + '"><button type="button" class="kartu-mini" data-lihat="' + m.id + '" aria-label="Lihat kartu ' + esc(m.nama) + '"></button><b style="font-size:18px">' + esc(m.nama) + '</b>' + (m.area ? '<span class="chip kecil">' + esc(m.area) + '</span>' : '') +
               '<label class="saklar kecil"><input type="checkbox" data-aktif="' + m.id + '"' + (m.aktif ? ' checked' : '') + '><i></i>' + (m.aktif ? 'Aktif' : 'Nonaktif') + '</label>' +
               '<div class="row wrap" style="justify-content:center"><button class="btn btn-secondary btn-sm" data-png="' + m.id + '">' + ik('unduh', 16) + 'Unduh Kartu</button><button class="btn btn-ghost btn-sm" data-ubah="' + m.id + '">' + ik('edit', 16) + '</button><button class="btn btn-ghost btn-sm" data-buka="' + m.id + '" title="Buka menu">' + ik('luar', 16) + '</button></div>' +
               '<button class="btn btn-ghost btn-sm bahaya" data-token="' + m.id + '">' + ik('segar', 16) + 'Ganti Token</button></div>';
           }).join('') + '</div>' : '<div class="card kosong">' + ilus('qr') + '<b>Belum ada meja.</b><span>Tambahkan meja lalu cetak QR-nya.</span><button class="btn btn-primary" data-massal>Tambah Massal</button></div>');
+        if (d.link) pasangLink($('#linkMenu', ctx.el), d.link, basis, s.nama_usaha || b.outlet.nama);
         var cari = function (id) { return d.meja.filter(function (m) { return m.id === id; })[0]; };
         var gambarKartu = function () { if (!ctx.basi()) $$('[data-lihat]', ctx.el).forEach(function (x) { x.innerHTML = KartuQR.svg(data(cari(x.getAttribute('data-lihat')))); }); };
         KartuQR.siap(tema).then(gambarKartu);
@@ -635,6 +637,34 @@
       });
     }
   });
+  /* Link menu untuk bio: alamat pendek yang hanya menampilkan menu. Bentuknya <aplikasi>/<alamat>; bila hosting tidak mendukungnya, dipakai <aplikasi>/?o=<alamat>. */
+  function pasangLink(el, link, basis, usaha) {
+    var dasar = new URL('./', basis).href, pendek = false, penuh = function () { return dasar + (pendek ? '' : '?o=') + link.slug; }, tampil = function (u) { return u.replace(/^https?:\/\//, ''); };
+    var simpan = function (btn, d) { return sibuk(btn, T('link.save', d)).then(function (r) { link = r; gambar(); return r; }); };
+    var gambar = function () {
+      var kepalaL = '<div class="row antara wrap"><div class="grow"><h2>Link menu untuk bio</h2><p class="muted kecil">Hanya menampilkan menu, tanpa meja dan tanpa tombol pesan. Cocok untuk bio Instagram, TikTok, atau WhatsApp.</p></div>' + (link.slug ? '<label class="saklar kecil"><input type="checkbox" data-link-aktif' + (link.aktif ? ' checked' : '') + '><i></i>' + (link.aktif ? 'Tampil' : 'Disembunyikan') + '</label>' : '') + '</div>';
+      el.innerHTML = kepalaL + (link.slug ? '<div class="link-kotak' + (link.aktif ? '' : ' redup') + '"><span class="mono" title="' + esc(penuh()) + '">' + esc(tampil(penuh())) + '</span><button class="btn btn-primary btn-sm" data-link="salin">' + ik('salin', 16) + 'Salin</button></div>' +
+        '<div class="row wrap"><button class="btn btn-secondary btn-sm" data-link="bagikan">' + ik('kirim', 16) + 'Bagikan</button><button class="btn btn-secondary btn-sm" data-link="ubah">' + ik('edit', 16) + 'Ubah alamat</button><button class="btn btn-ghost btn-sm" data-link="lihat">' + ik('luar', 16) + 'Lihat</button></div>'
+        : '<div class="row wrap"><button class="btn btn-primary" data-link="ubah">' + ik('plus', 18) + 'Buat link menu</button></div>');
+    };
+    gambar();
+    if (new URL(dasar).origin === location.origin) fetch(dasar + (link.slug || link.saran || 'kopi-senja'), { method: 'HEAD', cache: 'no-store' }).then(function (r) { if (r.ok) { pendek = true; gambar(); } }).catch(function () { });
+    el.onclick = function (e) {
+      var t = e.target.closest('[data-link]'); if (!t) return; e.stopPropagation(); var a = t.getAttribute('data-link');
+      if (a === 'salin') salin(penuh());
+      else if (a === 'lihat') W.open(penuh(), '_blank', 'noopener');
+      else if (a === 'bagikan') { if (navigator.share) navigator.share({ title: 'Menu ' + usaha, text: 'Lihat menu ' + usaha, url: penuh() }).catch(function () { }); else salin(penuh()); }
+      else {
+        var rapi = function (v) { return v.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').slice(0, 30); };
+        var md = Modal.buka({ judul: link.slug ? 'Ubah alamat link' : 'Buat link menu', lebar: 'sempit', isi: '<form class="col" style="gap:12px"><div class="field"><label>Alamat</label><div class="link-isi"><span class="mono">' + esc(tampil(dasar + (pendek ? '' : '?o='))) + '</span><input name="slug" maxlength="30" autocapitalize="none" autocomplete="off" spellcheck="false" value="' + esc(link.slug || link.saran) + '"></div><small>3–30 karakter: huruf kecil, angka, dan tanda hubung.</small></div>' +
+          (link.slug ? '<div class="note">' + ik('info', 18) + '<span>Alamat lama tetap bisa dibuka, jadi link yang sudah tersebar tidak mati.</span></div>' : '') + '</form>', kaki: '<button class="btn btn-secondary" data-tutup>Batal</button><button class="btn btn-primary" data-ok>Simpan</button>' });
+        var f = $('form', md.el), kirim = function () { simpan($('[data-ok]', md.el), { slug: f.slug.value.replace(/^-+|-+$/g, ''), aktif: true }).then(function () { md.tutup(); toast('Link menu siap. Tekan Salin, lalu tempel di bio.', 'ok', 4000); }).catch(function (er) { if (!tampilGalat(f, er)) galatToast(er); }); };
+        f.slug.addEventListener('input', function () { var v = rapi(f.slug.value); if (v !== f.slug.value) f.slug.value = v; });
+        f.onsubmit = function (ev) { ev.preventDefault(); kirim(); }; $('[data-ok]', md.el).onclick = kirim;
+      }
+    };
+    el.onchange = function (e) { if (!e.target.hasAttribute('data-link-aktif')) return; e.stopPropagation(); T('link.save', { aktif: e.target.checked }).then(function (r) { link = r; gambar(); toast(r.aktif ? 'Link menu tampil lagi.' : 'Link menu disembunyikan.', 'ok'); }).catch(function (er) { gambar(); galatToast(er); }); };
+  }
   function formMeja(m, selesai) {
     var md = Modal.buka({ judul: m ? 'Ubah Meja' : 'Tambah Meja', lebar: 'sempit', isi: '<form class="col" style="gap:12px"><div class="field"><label>Nama meja</label><input name="nama" value="' + esc(m ? m.nama : '') + '" placeholder="Meja 05"></div><div class="field"><label>Area</label><input name="area" value="' + esc(m ? m.area : '') + '" placeholder="Indoor, Outdoor, Lantai 2"></div></form>',
       kaki: '<button class="btn btn-secondary" data-tutup>Batal</button><button class="btn btn-primary" data-ok>Simpan</button>' });

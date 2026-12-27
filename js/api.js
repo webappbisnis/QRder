@@ -13,7 +13,7 @@
   var BACA = {};
   W.aksiBaca = function (d) { d.split(/\s+/).forEach(function (a) { if (a) BACA[a] = 1; }); };
   aksiBaca('ping menu.get order.status auth.boot ops.poll order.get orders.history user.list product.list category.list addon.list table.list theme.get settings.get ' +
-    'dash.data report.data stock.history ai.settings.get sub.status billing.receipt kwitansi.verify admin.outlets admin.outletDetail billing.list billing.pending billing.proof discount.list menu.preview');
+    'dash.data report.data stock.history ai.settings.get sub.status billing.receipt kwitansi.verify admin.outlets admin.outletDetail billing.list billing.pending billing.proof discount.list menu.preview menu.publik pay.config pay.check pay.sweep');
 
   function ApiError(code, message, fields) { this.code = code || 'SERVER'; this.message = message || 'Terjadi kesalahan.'; this.fields = fields || null; }
   ApiError.prototype = Object.create(Error.prototype);
@@ -159,7 +159,7 @@
   var janjiDemo = null;
   W.muatDemo = function () {
     if (!janjiDemo) janjiDemo = muatSkrip(['js/logika/skema.js', 'js/logika/inti.js', 'js/logika/harga.js', 'js/logika/ai-cadangan.js', 'js/logika/auth.js', 'js/logika/outlet.js',
-      'js/logika/menu.js', 'js/logika/pesanan.js', 'js/logika/laporan.js', 'js/logika/ai.js', 'js/logika/contoh.js', 'js/demo.js']).then(function () { return QRDemo.siap(); });
+      'js/logika/menu.js', 'js/logika/pesanan.js', 'js/logika/bayar.js', 'js/logika/tautan.js', 'js/logika/laporan.js', 'js/logika/ai.js', 'js/logika/contoh.js', 'js/demo.js']).then(function () { return QRDemo.siap(); });
     return janjiDemo;
   };
 })(window);

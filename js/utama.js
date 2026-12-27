@@ -1,8 +1,9 @@
-/* QRder — titik masuk: halaman pelanggan (?m=<token>) atau panel staf (#/…). Memuat modul sesuai kebutuhan (lazy),
+/* QRder — titik masuk: halaman pelanggan (?m=<token>), link menu tampil saja (/<alamat-link> atau ?o=<alamat-link>), atau panel staf (#/…). Memuat modul sesuai kebutuhan (lazy),
  * mendaftarkan service worker PWA, dan menghangatkan backend GAS selagi halaman tampil. */
 (function (W) {
   'use strict';
-  var app = document.getElementById('app'), q = new URLSearchParams(location.search), m = q.get('m');
+  var app = document.getElementById('app'), q = new URLSearchParams(location.search), m = q.get('m'), ruas = location.pathname.match(/\/([A-Za-z0-9-]{3,30})$/);      // server mengirim halaman ini juga untuk /<alamat-link> (vercel.json)
+  var slug = m ? '' : String(q.get('o') || (ruas && !/^index$/i.test(ruas[1]) ? ruas[1] : '') || '').toLowerCase().slice(0, 40);
   var LOGIKA_UI = ['js/logika/skema.js', 'js/logika/inti.js', 'js/logika/harga.js', 'js/logika/ai-cadangan.js'];
 
   if (W.QRPutus) return;                                // skrip inti gagal terunduh: index.html sudah menampilkan layar "Sinyal terputus"
@@ -14,7 +15,7 @@
     app.innerHTML = '<div class="layar-tengah"><div class="kartu-login" style="text-align:center"><h2>Gagal memuat aplikasi</h2><p class="muted">' + esc(e.message) + '</p><button class="btn btn-primary" onclick="location.reload()">Muat ulang</button></div></div>';
   }
 
-  if (m) {
+  if (m || slug) {
     /* ---------------- pelanggan */
     document.body.classList.remove('ornamen');
     app.style.height = '100dvh';
@@ -22,7 +23,8 @@
     API.hangatkan('menu');
     siap(LOGIKA_UI.concat(['js/templat.js', 'js/pelanggan.js'])).then(function () {
       app.innerHTML = '';
-      W.pelanggan = QRPelanggan.pasang(app, { token: m });
+      W.pelanggan = QRPelanggan.pasang(app, m ? { token: m, bayar: q.get('bayar') || '' } : { slug: slug });
+      if (q.get('bayar')) history.replaceState(null, '', location.pathname + '?m=' + encodeURIComponent(m));      // dimuat ulang → tidak memeriksa pembayaran lama lagi
     }).catch(galatMuat);
   } else {
     /* ---------------- staf */

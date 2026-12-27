@@ -12,6 +12,7 @@
   function habis(p) { return p.status !== 'aktif'; }
   function kicker(p, kelas) { var l = (p.label || []).slice(0, 2); return l.length ? '<span class="' + kelas + '">' + l.map(esc).join(' · ') + '</span>' : ''; }
   function tombolPlus(c, p, kelas) {
+    if (c.lihat) return '';                                // link menu untuk bio: hanya menampilkan
     return '<button class="' + (kelas || 'btn btn-ikon') + '" data-aksi="tambah" data-id="' + p.id + '"' + (perluDetail(c, p) ? ' data-detail' : '') + (habis(p) ? ' disabled' : '') + ' aria-label="Tambah ' + esc(p.nama) + '">' + ik('plus', 20) + '</button>';
   }
   function chips(c, semua) {
@@ -26,15 +27,15 @@
 
   /* 1. MODERN CAFE — persis referensi: kartu putih, foto besar, pil ukuran, stepper + Tambah */
   function kartuModern(c, p) {
-    var st = c.st(p), g = c.grupPertama(p);
+    var st = c.st(p), g = c.lihat ? null : c.grupPertama(p);
     return '<article class="mc-kartu' + (habis(p) ? ' habis-saja' : '') + '">' +
       '<div class="foto" data-aksi="detail" data-id="' + p.id + '" role="button" tabindex="0" aria-label="Detail ' + esc(p.nama) + '">' + c.labelHtml(p) + c.foto(p) + '</div>' +
       '<div class="mc-nama" data-aksi="detail" data-id="' + p.id + '"><h3 class="trunc">' + esc(p.nama) + '</h3><span class="mc-harga">' + c.hargaHtml(p) + '</span></div>' +
       '<p class="mc-desk dua-baris">' + esc(p.desk) + '</p>' +
-      (g ? '<div class="mc-opsi">' + g.opsi.slice(0, 3).map(function (o) { return '<button class="opsi-pil' + (st.opsi === o.id ? ' on' : '') + '" data-aksi="opsi" data-id="' + p.id + '" data-opsi="' + o.id + '"' + (habis(p) ? ' disabled' : '') + '>' + esc(o.nama) + '</button>'; }).join('') + '</div>' : '<div class="mc-opsi"></div>') +
-      '<div class="mc-bawah"><div class="stepper kecil"><button data-aksi="qty" data-id="' + p.id + '" data-d="-1" aria-label="Kurangi"' + (habis(p) ? ' disabled' : '') + '>' + ik('minus', 16) + '</button><span>' + (habis(p) ? 0 : st.qty) + '</span>' +
+      (g ? '<div class="mc-opsi">' + g.opsi.slice(0, 3).map(function (o) { return '<button class="opsi-pil' + (st.opsi === o.id ? ' on' : '') + '" data-aksi="opsi" data-id="' + p.id + '" data-opsi="' + o.id + '"' + (habis(p) ? ' disabled' : '') + '>' + esc(o.nama) + '</button>'; }).join('') + '</div>' : c.lihat ? '' : '<div class="mc-opsi"></div>') +
+      (c.lihat ? '' : '<div class="mc-bawah"><div class="stepper kecil"><button data-aksi="qty" data-id="' + p.id + '" data-d="-1" aria-label="Kurangi"' + (habis(p) ? ' disabled' : '') + '>' + ik('minus', 16) + '</button><span>' + (habis(p) ? 0 : st.qty) + '</span>' +
       '<button data-aksi="qty" data-id="' + p.id + '" data-d="1" aria-label="Tambah jumlah"' + (habis(p) ? ' disabled' : '') + '>' + ik('plus', 16) + '</button></div>' +
-      '<button class="btn btn-primary" data-aksi="tambah" data-id="' + p.id + '"' + (habis(p) ? ' disabled' : '') + '>' + (habis(p) ? 'Habis' : 'Tambah') + '</button></div>' +
+      '<button class="btn btn-primary" data-aksi="tambah" data-id="' + p.id + '"' + (habis(p) ? ' disabled' : '') + '>' + (habis(p) ? 'Habis' : 'Tambah') + '</button></div>') +
       '<div class="mc-plus-wrap"><span class="mc-harga">' + c.hargaHtml(p) + '</span>' + tombolPlus(c, p) + '</div></article>';
   }
   function bannerSignature(c) {
@@ -79,7 +80,7 @@
           return '<article class="pr-item' + (habis(p) ? ' habis-saja' : '') + '"><div class="foto pr-foto" data-aksi="detail" data-id="' + p.id + '">' + c.foto(p, true) + '</div>' +
             '<div class="pr-baris"><h3 data-aksi="detail" data-id="' + p.id + '">' + esc(p.nama) + '</h3><span class="pr-harga">' + c.hargaHtml(p, true) + '</span></div>' +
             '<p class="t-desk">' + esc(p.desk) + '</p><div class="row"><span class="pr-label">' + esc((p.label || []).join(' · ')) + (habis(p) ? 'Habis' : '') + '</span>' +
-            '<button class="pr-tambah" data-aksi="tambah" data-id="' + p.id + '"' + (perluDetail(c, p) ? ' data-detail' : '') + (habis(p) ? ' disabled' : '') + '>Tambah ' + ik('plus', 16) + '</button></div></article>';
+            (c.lihat ? '' : '<button class="pr-tambah" data-aksi="tambah" data-id="' + p.id + '"' + (perluDetail(c, p) ? ' data-detail' : '') + (habis(p) ? ' disabled' : '') + '>Tambah ' + ik('plus', 16) + '</button>') + '</div></article>';
         }).join('') + '</section>';
       }).join('');
     }

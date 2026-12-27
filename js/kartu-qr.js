@@ -10,7 +10,7 @@
     lora: ['Lora', 'Lora:ital,wght@0,400;0,600;0,700;1,400'], fraunces: ['Fraunces', 'Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,400']
   };
   var BADAN = { colorful: 'nunito', classic: 'lora' }, JUDUL = { premium: 'playfair', classic: 'lora', editorial: 'fraunces' };
-  var LANGKAH = ['Scan & pilih menu', 'Bayar di kasir', 'Pesanan diantar ke meja'];
+  var LANGKAH = ['Scan & pilih menu', 'Bayar di kasir', 'Pesanan diantar ke meja'], CARA = { kasir: 'Bayar di kasir', online: 'Bayar dari HP', dua: 'Bayar dari HP / kasir' };
   var AJAK = 'Scan untuk pesan';
 
   /* ------------------------------------------------------------------ alat gambar */
@@ -126,7 +126,7 @@
         tulis(525, 442, d.meja, 830, { f: J, utuh: 1, s: 112, w: 500, c: emas, a: 'middle' }) + (d.area ? teks(525, 498, d.area.toUpperCase(), { f: B, s: 24, w: 500, c: redup, a: 'middle', sp: 6 }) : '') +
         kotak(199, 522, 652, 652, 8, '', 'stroke="' + emas + '" stroke-width="2"') + qr(d.kode, 213, 536, 624, { c: arang, latar: '#FBF7EF', r: 4 }) +
         teks(525, 1280, 'Scan untuk memesan', { f: J, s: 56, w: 500, c: gading, a: 'middle', i: 1 }) +
-        tulis(525, 1352, 'PILIH MENU  ·  BAYAR DI KASIR  ·  DIANTAR', 850, { f: B, s: 25, w: 500, c: emas, a: 'middle', sp: 3 });
+        tulis(525, 1352, 'PILIH MENU  ·  ' + LANGKAH[1].toUpperCase() + '  ·  DIANTAR', 850, { f: B, s: 25, w: 500, c: emas, a: 'middle', sp: 3 });
     },
 
     /* Colorful: blok pastel, huruf bulat tebal, stiker nama meja yang sedikit miring. */
@@ -201,7 +201,7 @@
           : tulis(66, 480, d.meja, 780, { f: J, utuh: 1, s: 150, w: 700, c: t, sp: -3, baris: 2, lh: 1 }) + (d.area ? teks(70, 530, d.area.toUpperCase(), { f: B, s: 25, w: 700, c: redup, sp: 4 }) : '')) +
         qr(d.kode, qx, qy, q, { c: t }) +
         ['Scan', 'Pilih', 'Bayar'].map(function (x, i) { var y = 660 + i * 170; return kotak(70, y - 64, 220, i ? 2 : 5, 0, t) + teks(70, y - 24, '0' + (i + 1), { f: B, s: 24, w: 700, c: aks }) + teks(70, y + 36, x, { f: J, s: 56, w: 700, c: t }); }).join('') +
-        kotak(70, 1252, 8, 148, 0, d.aksen) + teks(104, 1312, AJAK + '.', { f: J, s: 64, w: 700, c: t, sp: -1 }) + tulis(104, 1380, 'Bayar di kasir, pesanan diantar.', 870, { f: J, s: 44, w: 400, c: redup, i: 1 });
+        kotak(70, 1252, 8, 148, 0, d.aksen) + teks(104, 1312, AJAK + '.', { f: J, s: 64, w: 700, c: t, sp: -1 }) + tulis(104, 1380, LANGKAH[1] + ', pesanan diantar.', 870, { f: J, s: 44, w: 400, c: redup, i: 1 });
     }
   };
 
@@ -214,6 +214,7 @@
   }
   /* o = { tema, usaha, logo, meja, area, url, jenis: 'a6'|'stiker' } */
   function svg(o, lain) {
+    LANGKAH[1] = CARA[o.cara] || CARA.kasir; // mengikuti pengaturan Bayar Online outlet
     var st = o.jenis === 'stiker', w = st ? 800 : 1050, h = st ? 800 : 1480, f = DESAIN[(o.tema || {}).template] || DESAIN['modern-cafe'];
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Kartu QR ' + esc(o.meja) + '" ' + (lain || '') + '>' + f(data(o), st) + '</svg>';
   }

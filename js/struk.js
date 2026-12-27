@@ -45,7 +45,7 @@
   function simpan(o) { var s = lokal.ambil(KUNCI_SET, {}); Object.keys(o).forEach(function (k) { s[k] = o[k]; }); lokal.simpan(KUNCI_SET, s); }
 
   /* ------------------------------------------------------------------ data struk dari pesanan */
-  var METODE = { tunai: 'Tunai', qris: 'QRIS', edc: 'Debit (EDC)', transfer: 'Transfer' };
+  var METODE = { tunai: 'Tunai', qris: 'QRIS', edc: 'Debit (EDC)', transfer: 'Transfer', online: 'Bayar online' };
   function dataStruk(o, opsi) {
     var b = Sesi.boot || {}, s = b.set || {}, out = b.outlet || {}, jenis = opsi.jenis;
     return {

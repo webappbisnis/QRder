@@ -3,7 +3,7 @@
  * Semua akses luar lewat QR.env yang dipasang adaptor: Kode server (Inti.gs/Db.gs) atau demo (js/demo.js).
  */
 var QR = QR || {};
-QR.VERSI = '2.3.0';                 // naikkan bersama ?v= di index.html & VERSI di sw.js; dipakai untuk mendeteksi server yang tertinggal
+QR.VERSI = '2.4.0';                 // naikkan bersama ?v= di index.html & VERSI di sw.js; dipakai untuk mendeteksi server yang tertinggal
 QR.A = QR.A || {};
 
 /* ------------------------------------------------------------------ registry aksi
@@ -198,6 +198,8 @@ QR.DEF_SET = {
   ai_contoh_pertanyaan: '["Lagi galau, pengen yang manis","Capek, pengen yang dingin segar","Bukan kopi tapi creamy","Budget Rp30.000"]',
   ai_gaya_bahasa: 'santai', ai_produk_prioritas: '[]', ai_produk_dikecualikan: '[]',
   ai_batas_per_meja: 10, ai_batas_per_menit: 10, ai_batas_harian: 500,
+  bayar_online: 'N', bayar_kasir: 'Y', bayar_penyedia: '', bayar_mode: '', bayar_pernah: 'N', alamat_app: '',
+  link_menu: '', link_menu_aktif: 'N',
   arsip_terakhir: ''
 };
 QR.TEMA_BAWAAN = {

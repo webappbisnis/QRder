@@ -378,3 +378,19 @@ button { cursor: pointer; }
 .tbl-urut tr.diseret .pegangan { cursor: grabbing; background: var(--primary); color: #fff; }
 .tbl-urut.sedang-seret tbody tr:not(.diseret) td { transition: background .2s; }
 body.menyeret, body.menyeret * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+
+/* bayar online: tanda di kartu kasir, uang yang harus dikembalikan */
+.cd.online { background: #DBEAFE; color: #1D4ED8; }
+.refund { gap: 12px; margin-bottom: 16px; border: 1.5px solid var(--danger); }
+.refund > .row { color: var(--danger); }
+.refund h2 { font-size: 17px; }
+.refund-baris { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--border); }
+.refund-baris .grow { min-width: min(260px, 100%); overflow-wrap: anywhere; }
+
+/* link menu untuk bio */
+.link-menu { gap: 12px; margin-bottom: 16px; }
+.link-kotak { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border: 1.5px solid var(--border); border-radius: var(--r-card); background: var(--bg-panel); }
+.link-kotak .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; }
+.link-kotak.redup .mono { opacity: .5; }
+.link-isi { display: flex; flex-direction: column; gap: 6px; }
+.link-isi .mono { font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }

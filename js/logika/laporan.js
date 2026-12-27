@@ -296,6 +296,7 @@ QR.tugas = {
       ctx.db.replaceAll('Pesanan', tetap);
       ctx.db.replaceAll('DetailPesanan', detail.filter(function (dd) { return !pindah[dd.id_pesanan]; }));
     }
+    QR.bayar.rapikan(ctx);
     QR.simpanSet(ctx, { arsip_terakhir: h });
     return { diarsipkan: ids.length };
   }

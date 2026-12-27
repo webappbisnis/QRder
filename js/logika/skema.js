@@ -35,6 +35,8 @@ QR.SKEMA = {
     'metode_bayar', 'uang_diterima', 'kembalian', 'no_referensi', 'id_kasir', 'nama_kasir', 'catatan_pesanan', 'revisi', 'alasan_batal', 'jumlah_cetak', 'kunci_idem'] },
   DetailPesanan: { pk: 'id_detail', kolom: ['id_detail', 'id_pesanan', 'tanggal', 'id_produk', 'nama_produk', 'id_kategori', 'harga_satuan', 'hpp_satuan', 'addon', 'harga_addon',
     'qty', 'catatan_item', 'subtotal', 'sumber_item', 'status_item'] },
+  /* Satu baris per halaman bayar yang dibuka di payment gateway outlet (lihat bayar.js). */
+  BayarOnline: { pk: 'id_bayar', kolom: ['id_bayar', 'id_pesanan', 'no_pesanan', 'tanggal', 'penyedia', 'mode', 'jumlah', 'status', 'id_luar', 'id_trx', 'url', 'kedaluwarsa', 'dibuat_pada', 'selesai_pada', 'kanal', 'keterangan'] },
   ArsipPesanan: { log: true, kolom: null },        // kolom = sama dengan Pesanan
   ArsipDetail: { log: true, kolom: null },         // kolom = sama dengan DetailPesanan
   MutasiStok: { log: true, kolom: ['waktu', 'tanggal', 'id_produk', 'nama_produk', 'jenis', 'qty', 'stok_akhir', 'referensi', 'oleh', 'keterangan'] },
@@ -49,7 +51,7 @@ QR.SKEMA.ArsipDetail.kolom = QR.SKEMA.DetailPesanan.kolom;
 /* Kolom yang wajib berformat teks (@) agar tidak diubah otomatis oleh Sheets (tanggal, nomor, kode berawalan nol). */
 QR.KOLOM_TEKS = ['tanggal', 'waktu', 'waktu_masuk', 'waktu_bayar', 'waktu_proses', 'waktu_siap', 'waktu_selesai', 'dibuat_pada', 'diubah_pada', 'login_terakhir',
   'terkunci_sampai', 'promo_mulai', 'promo_selesai', 'masa_coba_sampai', 'aktif_sampai', 'tanggal_terbit', 'jatuh_tempo', 'tanggal_lunas', 'tanggal_bayar',
-  'diverifikasi_pada', 'periode', 'no_pesanan', 'jam_buka', 'jam_tutup', 'telepon', 'token', 'nilai', 'no_referensi', 'username', 'kode', 'mulai', 'sampai', 'dihitung_pada'];
+  'diverifikasi_pada', 'selesai_pada', 'id_luar', 'id_trx', 'periode', 'no_pesanan', 'jam_buka', 'jam_tutup', 'telepon', 'token', 'nilai', 'no_referensi', 'username', 'kode', 'mulai', 'sampai', 'dihitung_pada'];
 
 QR.tabelMaster = function (t) { return !!(QR.SKEMA[t] && QR.SKEMA[t].master); };
 

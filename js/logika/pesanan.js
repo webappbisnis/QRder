@@ -107,6 +107,12 @@ QR.pesanan = {
     });
     if (ubahKatalog) QR.naikkanKatalog(ctx);
   },
+  /* Tandai lunas + potong stok (di dalam kunci). Dipakai kasir (order.pay) dan bayar online (bayar.js). */
+  lunasi: function (ctx, r, o) {
+    ctx.db.update('Pesanan', r.id_pesanan, { status: QR.ST.LUNAS, waktu_bayar: QR.sekarangStr(ctx), waktu_selesai: '', alasan_batal: '', metode_bayar: o.metode, uang_diterima: o.uang, kembalian: o.uang - QR.int(r.total),
+      no_referensi: o.ref, id_kasir: o.kasir.u, nama_kasir: o.kasir.n, jumlah_cetak: o.cetak });
+    QR.pesanan.geserStok(ctx, r, -1);
+  },
   /* Tandai pesanan menunggu bayar yang lewat batas waktu sebagai kedaluwarsa (dipanggil di dalam kunci). */
   kedaluwarsakan: function (ctx) {
     var n = 0, z = QR.zona(ctx);
@@ -119,9 +125,10 @@ QR.pesanan = {
     return n;
   },
   aktif: function (ctx) {
-    var det = QR.pesanan.petaDetail(ctx);
+    var det = QR.pesanan.petaDetail(ctx), online = {};
+    QR.bayar.tunggu(ctx).forEach(function (b) { online[b.id_pesanan] = 1; });
     return ctx.db.all('Pesanan').filter(function (r) { return QR.ST_AKTIF[QR.pesanan.status(ctx, r)]; })
-      .map(function (r) { return QR.pesanan.dto(ctx, r, det[r.id_pesanan]); })
+      .map(function (r) { var o = QR.pesanan.dto(ctx, r, det[r.id_pesanan]); if (online[o.id]) o.online = 1; return o; })
       .sort(function (a, b) { return a.t_masuk - b.t_masuk; });
   }
 };
@@ -139,7 +146,7 @@ QR.aksi('order.create', { publik: true, tulis: true }, function (ctx, p) {
     var s = QR.set(ctx), now = ctx.now(), z = QR.zona(ctx);
     var dariMeja = ctx.db.all('Pesanan').filter(function (r) { return r.id_meja === meja.id_meja && r.sumber === 'qr'; });
     var terbuka = dariMeja.filter(function (r) { return QR.pesanan.status(ctx, r) === QR.ST.MENUNGGU; }).length;
-    if (terbuka >= s.maks_pesanan_terbuka_per_meja) throw QR.galat('BATAS_PESANAN', 'Masih ada ' + terbuka + ' pesanan dari meja ini yang belum dibayar. Silakan bayar di kasir dulu.');
+    if (terbuka >= s.maks_pesanan_terbuka_per_meja) throw QR.galat('BATAS_PESANAN', 'Masih ada ' + terbuka + ' pesanan dari meja ini yang belum dibayar. ' + (QR.bayar.aktif(s) ? 'Selesaikan pembayarannya dulu.' : 'Silakan bayar di kasir dulu.'));
     var terakhir = 0; dariMeja.forEach(function (r) { terakhir = Math.max(terakhir, QR.t.ms(r.waktu_masuk, z)); });
     var jeda = s.jeda_kirim_detik * 1000 - (now - terakhir);
     if (terakhir && jeda > 0) throw QR.galat('JEDA', 'Tunggu ' + Math.ceil(jeda / 1000) + ' detik sebelum mengirim pesanan lagi.');
@@ -160,11 +167,15 @@ QR.aksi('order.status', { publik: true }, function (ctx, p) {
 
 /* ------------------------------------------------------------------ kasir & dapur: pembaruan tanpa refresh */
 QR.aksi('ops.poll', { peran: ['owner', 'kasir', 'dapur'] }, function (ctx, p) {
-  var v = ctx.db.versi('Pesanan');
+  var versi = function () { return ctx.db.versi('Pesanan') + QR.bayar.versi(ctx); }, v = versi();
   if (p.v && p.v === v) return { v: v, sama: true, sekarang: ctx.now() };
   var perlu = ctx.db.all('Pesanan').some(function (r) { return r.status === QR.ST.MENUNGGU && QR.pesanan.status(ctx, r) === QR.ST.KEDALUWARSA; });
-  if (perlu) { ctx.kunci(function () { QR.pesanan.kedaluwarsakan(ctx); }); v = ctx.db.versi('Pesanan'); }
+  if (perlu) { ctx.kunci(function () { QR.pesanan.kedaluwarsakan(ctx); }); v = versi(); }
   var hasil = { v: v, sekarang: ctx.now(), pesanan: QR.pesanan.aktif(ctx) };
+  if (QR.bayar.pernah(ctx)) {
+    hasil.online_tunggu = QR.bayar.tunggu(ctx).length;                                                      // > 0 → layar staf ikut memicu pengecekan (pay.sweep)
+    hasil.refund = ctx.u.r === 'dapur' ? [] : QR.bayar.semua(ctx).filter(function (b) { return b.status === QR.bayar.ST.REFUND; }).map(function (b) { return QR.bayar.dto(ctx, b); });
+  }
   if (ctx.db.versi('Produk') !== p.vp) { hasil.vp = ctx.db.versi('Produk'); hasil.stok = QR.menu.katalog(ctx, { staf: true }).produk.map(function (x) { return { id: x.id, status: x.status, stok: x.stok, lacak: x.lacak }; }); }
   return hasil;
 });
@@ -191,6 +202,7 @@ QR.aksi('order.createManual', { peran: ['owner', 'kasir'], tulis: true }, functi
 });
 
 QR.aksi('order.update', { peran: ['owner', 'kasir'], tulis: true }, function (ctx, p) {
+  QR.bayar.tutup(ctx, String(p.id || ''));
   return ctx.kunci(function () {
     var r = QR.pesanan.ambil(ctx, p.id);
     if (QR.pesanan.status(ctx, r) !== QR.ST.MENUNGGU) throw QR.galat('VALIDATION', 'Hanya pesanan yang menunggu bayar yang bisa diedit.');
@@ -221,6 +233,7 @@ QR.aksi('order.update', { peran: ['owner', 'kasir'], tulis: true }, function (ct
 
 QR.aksi('order.cancel', { peran: ['owner', 'kasir'], tulis: true }, function (ctx, p) {
   var alasan = QR.cek.teks(p.alasan, 'Alasan', 3, 200, 'alasan');
+  QR.bayar.tutup(ctx, String(p.id || ''));
   return ctx.kunci(function () {
     var r = QR.pesanan.ambil(ctx, p.id);
     if (r.status !== QR.ST.MENUNGGU) throw QR.galat('VALIDATION', 'Pesanan ini tidak lagi menunggu bayar.');
@@ -233,6 +246,7 @@ QR.aksi('order.cancel', { peran: ['owner', 'kasir'], tulis: true }, function (ct
 QR.aksi('order.pay', { peran: ['owner', 'kasir'], tulis: true }, function (ctx, p) {
   var metode = ['tunai', 'qris', 'edc', 'transfer'].indexOf(p.metode) >= 0 ? p.metode : '';
   if (!metode) throw QR.galat('VALIDATION', 'Pilih metode pembayaran.');
+  QR.bayar.tutup(ctx, String(p.id || ''));
   return ctx.kunci(function () {
     var r = QR.pesanan.ambil(ctx, p.id), st = QR.pesanan.status(ctx, r);
     if (st === QR.ST.KEDALUWARSA) throw QR.galat('KEDALUWARSA', 'Pesanan sudah kedaluwarsa karena belum dibayar dalam ' + QR.set(ctx).batas_bayar_menit + ' menit. Buat pesanan baru.');
@@ -242,9 +256,7 @@ QR.aksi('order.pay', { peran: ['owner', 'kasir'], tulis: true }, function (ctx, 
     var detail = QR.pesanan.detailDari(ctx, r.id_pesanan);
     var kurang = QR.pesanan.kurangStok(ctx, detail.map(function (d) { return { id_produk: d.id_produk, qty: d.qty }; }));
     if (kurang.length) throw QR.galat('STOK_TIDAK_CUKUP', QR.pesanan.pesanStok(kurang) + ' Edit pesanan terlebih dahulu.', { kurang: kurang });
-    ctx.db.update('Pesanan', r.id_pesanan, { status: QR.ST.LUNAS, waktu_bayar: QR.sekarangStr(ctx), metode_bayar: metode, uang_diterima: uang, kembalian: uang - total,
-      no_referensi: QR.bersih(p.no_referensi, 60), id_kasir: ctx.u.u, nama_kasir: ctx.u.n, jumlah_cetak: p.cetak === false ? 0 : 1 });
-    QR.pesanan.geserStok(ctx, r, -1);
+    QR.pesanan.lunasi(ctx, r, { metode: metode, uang: uang, ref: QR.bersih(p.no_referensi, 60), kasir: ctx.u, cetak: p.cetak === false ? 0 : 1 });
     return QR.pesanan.dto(ctx, ctx.db.get('Pesanan', r.id_pesanan), detail);
   });
 });
@@ -267,6 +279,8 @@ QR.aksi('order.void', { peran: ['owner', 'kasir'], tulis: true }, function (ctx,
     if (!QR.ST_TRANSAKSI[r.status]) throw QR.galat('VALIDATION', 'Hanya pesanan yang sudah lunas yang bisa dibatalkan di sini.');
     ctx.db.update('Pesanan', r.id_pesanan, { status: QR.ST.BATAL, alasan_batal: alasan + ' (setelah lunas, oleh ' + ctx.u.n + ')', waktu_selesai: QR.sekarangStr(ctx) });
     QR.pesanan.geserStok(ctx, r, +1);
+    var bo = r.metode_bayar === 'online' && QR.bayar.pernah(ctx) ? ctx.db.get('BayarOnline', r.no_referensi) : null;
+    if (bo) ctx.db.update('BayarOnline', bo.id_bayar, { status: QR.bayar.ST.REFUND, selesai_pada: QR.sekarangStr(ctx), keterangan: QR.bersih('Dibatalkan setelah lunas: ' + alasan, 200) });   // uangnya ada di gateway, jadi harus dikembalikan dari sana
     QR.catat(ctx, 'void', r.id_pesanan, { status: r.status, total: r.total }, { alasan: alasan });
     return { ok: true };
   });

@@ -37,7 +37,8 @@ QR.menu = {
   },
   aturan: function (s) {
     return { ppn_persen: s.ppn_persen, service_persen: s.service_persen, harga_termasuk_pajak: s.harga_termasuk_pajak, batas_bayar_menit: s.batas_bayar_menit,
-      jam_buka: s.jam_buka, jam_tutup: s.jam_tutup, pesan_di_luar_jam: s.pesan_di_luar_jam, zona_waktu: s.zona_waktu };
+      jam_buka: s.jam_buka, jam_tutup: s.jam_tutup, pesan_di_luar_jam: s.pesan_di_luar_jam, zona_waktu: s.zona_waktu,
+      bayar_online: QR.bayar.aktif(s), bayar_kasir: !QR.bayar.aktif(s) || QR.ya(s.bayar_kasir), bayar_uji: QR.bayar.aktif(s) && s.bayar_mode === 'uji' };
   },
   aiPublik: function (s) {
     return { aktif: QR.ya(s.ai_aktif), nama: s.ai_nama, sapaan: s.ai_sapaan, avatar: QR.urlFoto(s.ai_avatar_file_id, 160),
@@ -50,6 +51,7 @@ QR.menu = {
     return hasil;
   },
   /* Paket katalog publik (di-cache server per katalog_versi). */
+  caraBayar: function (s) { return !QR.bayar.aktif(s) ? 'kasir' : QR.ya(s.bayar_kasir) ? 'dua' : 'online'; },
   paket: function (ctx, draf) {
     var s = QR.set(ctx), kunci = 'kat_' + ctx.outlet.id_outlet + '_' + s.katalog_versi;
     var hit = !draf && QR.env.cache.getJSON(kunci);
@@ -274,7 +276,7 @@ QR.aksi('upload.photo', { peran: ['owner'], tulis: true }, function (ctx, p) {
 
 /* ------------------------------------------------------------------ meja & QR */
 QR.aksi('table.list', { peran: ['owner'], cache: true }, function (ctx) {
-  return { meja: ctx.db.all('Meja').map(QR.meja.dto).sort(function (a, b) { return a.id < b.id ? -1 : 1; }), frontend: QR.env.prop('FRONTEND_ORIGIN') || '' };
+  return { meja: ctx.db.all('Meja').map(QR.meja.dto).sort(function (a, b) { return a.id < b.id ? -1 : 1; }), frontend: QR.env.prop('FRONTEND_ORIGIN') || '', link: QR.tautan.info(ctx), cara: QR.menu.caraBayar(QR.set(ctx)) };
 });
 QR.meja.buat = function (ctx, nama, area) {
   var id = QR.idBerikut(ctx, 'Meja', 'id_meja', 'MJ', 3), token = QR.tokenAcak(12);

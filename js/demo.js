@@ -52,10 +52,12 @@
 
   /* ---------------- penyimpanan */
   function muatStore() { try { S = JSON.parse(localStorage.getItem(KUNCI) || 'null'); } catch (e) { S = null; } }
-  var simpanStore = debounce(function () {
+  function tulisStore() {
     try { localStorage.setItem(KUNCI, JSON.stringify(S)); }
     catch (e) { if (W.toast) toast('Penyimpanan demo di browser penuh. Klik "Reset demo" bila perlu.', 'warn', 6000); }
-  }, 400);
+  }
+  var simpanStore = debounce(tulisStore, 400);
+  W.addEventListener('pagehide', function () { if (S && S.tabel) tulisStore(); });          // berpindah ke halaman bayar sebelum 400 ms: jangan sampai ada yang hilang
   function kunciTab(t) { var ns = QR.tabelMaster(t) ? 'M' : cur; if (!ns) throw new Error('Outlet belum dipilih (' + t + ')'); return ns + '|' + t; }
   function tab(t) { var k = kunciTab(t); return S.tabel[k] || (S.tabel[k] = []); }
   function naik(t) { var k = kunciTab(t); S.versi[k] = Math.random().toString(36).slice(2, 10); delete idx[k]; simpanStore(); }
@@ -103,6 +105,25 @@
     }
   };
 
+  /* ---------------- payment gateway simulasi: "halaman bayar"-nya adalah layar pilihan di halaman ini juga (lihat halamanBayar) */
+  function alamatApp() { return location.origin + location.pathname.replace(/[^/]*$/, ''); }
+  var bayarDemo = {
+    buat: function (d) { S.gerbang = S.gerbang || {}; S.gerbang[d.id] = { jumlah: d.jumlah, st: 'tunggu', kembali: d.kembali }; simpanStore(); return { ok: true, url: d.kembali.replace(/&bayar=.*$/, '') + '&demo_bayar=' + encodeURIComponent(d.id), id_luar: 'demo-' + d.id }; },
+    cek: function (daftar) { return daftar.map(function (d) { var g = (S.gerbang || {})[d.id]; return g ? { ok: true, status: g.st, jumlah: g.jumlah, kanal: 'qris' } : { ok: true, status: 'gagal' }; }); },
+    batal: function (d) { var g = (S.gerbang || {})[d.id]; if (!g || g.st === 'lunas') return { ok: false }; g.st = 'gagal'; simpanStore(); return { ok: true }; },
+    uji: function (d) { return { ok: true, mode: /^SB-|development|DEMO/.test(d.key) ? 'uji' : 'produksi' }; }
+  };
+  function halamanBayar() {
+    var id = new URLSearchParams(location.search).get('demo_bayar'), g = id && (S.gerbang || {})[id]; if (!g) return true;
+    return new Promise(function () {                                   // halaman berpindah setelah memilih, jadi janji ini tidak pernah selesai
+      var el = document.createElement('div'); el.className = 'lapis';
+      el.innerHTML = '<div class="modal sempit" role="dialog" aria-modal="true" aria-label="Simulasi halaman bayar"><div class="modal-b"><div class="col" style="gap:14px;text-align:center;align-items:center;padding:8px 0"><span class="badge bd-warn">Simulasi</span><h2>Halaman bayar payment gateway</h2><div class="tnum" style="font-size:34px;font-weight:800">' + rp(g.jumlah) + '</div><p class="muted kecil">Di aplikasi sungguhan, di sini tampil halaman Midtrans atau Xendit milik outlet.</p></div></div>' +
+        '<div class="modal-f"><button class="btn btn-secondary" data-d="batal">Kembali tanpa bayar</button><button class="btn btn-primary" data-d="lunas">Bayar</button></div></div>';
+      document.body.appendChild(el);
+      el.onclick = function (e) { var t = e.target.closest('[data-d]'); if (!t) return; if (t.getAttribute('data-d') === 'lunas' && g.st === 'tunggu') { g.st = 'lunas'; simpanStore(); } location.replace(g.kembali); };
+    });
+  }
+
   function pasangEnv() {
     var secret = S.props.SESSION_SECRET;
     QR.env = {
@@ -132,7 +153,7 @@
         finally { dalamKunci = false; }
       },
       berkas: { simpan: function (o) { return 'data:' + (o.mime || 'image/jpeg') + ';base64,' + String(o.base64).replace(/^data:[^,]+,/, ''); }, url: function (id) { return id; }, dataUrl: function (id) { return id; } },
-      ai: aiDemo,
+      ai: aiDemo, bayar: bayarDemo,
       wa: { kirim: function (o) { console.info('[demo] WA ke ' + o.target + ':\n' + o.pesan); return { ok: true, id: 'demo-' + acak(6) }; } },
       outletBaru: function () { return { spreadsheet_id: 'demo-' + acak(8), folder_id: 'demo-folder' }; },
       salinOutlet: function () { },
@@ -175,7 +196,8 @@
       });
       QR.env.setProp('GROQ_API_KEY_' + o.id, 'gsk_DEMO_simulasi_tanpa_internet_0000'); QR.env.setProp('GEMINI_API_KEY_' + o.id, 'AIzaDEMO_simulasi_tanpa_internet_0000');
       QR.env.setProp('PINOWNER_' + o.id, (function () { var s = 'salt-demo'; return s + ':' + QR.auth.hash('777777', s); })());
-      QR.simpanSet(ctx, { ai_aktif: 'Y', ai_nama: 'Asisten Kopi Senja', ppn_persen: 11, service_persen: 5, arsip_terakhir: QR.t.tambahHari(hari, -30),
+      QR.env.setProp('PGKEY_' + o.id, 'SB-Mid-server-DEMO-simulasi-0000'); ctx.db.insert('PengaturanSistem', [{ kunci: 'slug:kopi-senja', nilai: o.id }]);
+      QR.simpanSet(ctx, { bayar_online: 'Y', bayar_kasir: 'Y', bayar_penyedia: 'midtrans', bayar_mode: 'uji', bayar_pernah: 'Y', alamat_app: alamatApp(), link_menu: 'kopi-senja', link_menu_aktif: 'Y', ai_aktif: 'Y', ai_nama: 'Asisten Kopi Senja', ppn_persen: 11, service_persen: 5, arsip_terakhir: QR.t.tambahHari(hari, -30),
         ai_produk_prioritas: '["PRD-0002"]', struk_header: 'Wi-Fi: KopiSenja / senja123', struk_footer: 'Terima kasih! Sampai jumpa lagi.' });
       riwayatContoh(ctx, hari);
     });
@@ -257,9 +279,9 @@
   W.QRDemo = {
     siap: function () {
       muatStore();
-      if (!S || !S.tabel || S.versiDemo !== 3) { seed(); S.versiDemo = 3; simpanStore(); }
+      if (!S || !S.tabel || S.versiDemo !== 4) { seed(); S.versiDemo = 4; simpanStore(); }
       else pasangEnv();
-      return true;
+      return halamanBayar();
     },
     post: post,
     reset: function () { localStorage.removeItem(KUNCI); cache = {}; idx = {}; S = null; W.QRDemo.siap(); },

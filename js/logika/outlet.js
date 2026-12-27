@@ -37,7 +37,7 @@ QR.EWALLET = ['DANA', 'OVO', 'GoPay', 'ShopeePay', 'LinkAja'];
 QR.admin = {
   sistem: function (ctx) {
     var s = { harga_langganan: 299000, info_pembayaran: 'Silakan transfer sesuai jumlah tagihan ke salah satu tujuan di bawah, lalu unggah bukti transfer di halaman ini.', masa_coba_hari: 14, tujuan_pembayaran: '[]' };
-    ctx.db.all('PengaturanSistem').forEach(function (r) { if (r.kunci && String(r.kunci).indexOf(QR.outlet.JEJAK) !== 0) s[r.kunci] = r.nilai; });
+    ctx.db.all('PengaturanSistem').forEach(function (r) { if (r.kunci && String(r.kunci).indexOf(':') < 0) s[r.kunci] = r.nilai; });
     s.harga_langganan = QR.int(s.harga_langganan) || 299000; s.masa_coba_hari = QR.int(s.masa_coba_hari) || 14;
     s.tujuan_pembayaran = QR.json(s.tujuan_pembayaran, []).filter(function (t) { return t && t.nomor; });
     return s;
@@ -180,6 +180,7 @@ QR.aksi('admin.outletReset', { peran: ['superadmin'], tulis: true }, function (c
     ctx.db.all('DetailPesanan').forEach(function (r) { ctx.db.remove('DetailPesanan', r.id_detail); });
     ctx.db.all('Pesanan').forEach(function (r) { ctx.db.remove('Pesanan', r.id_pesanan); n++; });
     ctx.db.all('RekapHarian').forEach(function (r) { ctx.db.remove('RekapHarian', r.tanggal); });
+    QR.bayar.semua(ctx).forEach(function (r) { ctx.db.remove('BayarOnline', r.id_bayar); });
     if (tanda.length) QR.naikkanKatalog(ctx);
     QR.env.delProp('AIHARI_' + o.id_outlet);
     ctx.db.append('RiwayatOutlet', [{ waktu: kini, tanggal: kini.slice(0, 10), id_outlet: o.id_outlet, aksi: 'data transaksi dihapus', alasan: '', oleh: ctx.u.n }]);
@@ -210,13 +211,14 @@ QR.aksi('admin.outletDelete', { peran: ['superadmin'], tulis: true }, function (
     var id = x.id_outlet, milik = function (t) { return ctx.db.all(t).filter(function (r) { return r.id_outlet === id; }); }, bayar = {}, simpan = 0;
     milik('IndeksPengguna').forEach(function (r) { ctx.db.remove('IndeksPengguna', r.username); QR.env.delProp('REV_' + id + '_' + r.id_pengguna); });
     milik('IndeksMeja').forEach(function (r) { ctx.db.remove('IndeksMeja', r.token); });
+    QR.tautan.milik(ctx, id).forEach(function (r) { ctx.db.remove('PengaturanSistem', r.kunci); });
     milik('Potongan').forEach(function (r) { ctx.db.remove('Potongan', r.id_potongan); });
     milik('Pembayaran').forEach(function (b) { bayar[b.id_tagihan] = 1; simpan++; });
     milik('Tagihan').forEach(function (t) {
       if (!bayar[t.id_tagihan]) ctx.db.remove('Tagihan', t.id_tagihan);
       else if (t.status !== 'Lunas') ctx.db.update('Tagihan', t.id_tagihan, { status: 'Batal', keterangan: 'Batal: outlet dihapus' });
     });
-    QR.ai.PENYEDIA.map(function (x) { return x.prop; }).concat(['FONNTE_TOKEN_', 'PINOWNER_', 'AIHARI_']).forEach(function (k) { QR.env.delProp(k + id); });
+    QR.ai.PENYEDIA.map(function (x) { return x.prop; }).concat(['FONNTE_TOKEN_', 'PINOWNER_', 'AIHARI_', 'PGKEY_']).forEach(function (k) { QR.env.delProp(k + id); });
     var kini = QR.sekarangStrMaster(ctx);
     ctx.db.insert('PengaturanSistem', [{ kunci: jejak, nilai: JSON.stringify(simpan ? { pada: kini, nama: x.nama, nama_owner: x.nama_owner } : { pada: kini }) }]);
     ctx.db.append('RiwayatOutlet', [{ waktu: kini, tanggal: kini.slice(0, 10), id_outlet: id, aksi: 'dihapus permanen', alasan: '', oleh: ctx.u.n }]);

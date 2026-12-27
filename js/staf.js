@@ -238,7 +238,7 @@
 
   /* ------------------------------------------------------------------ pembaruan pesanan tanpa refresh (kasir/dapur) */
   W.Ops = {
-    data: null, v: '', vp: '', timer: null, pendengar: [], putus: false, kenal: null, gagal: 0, hidup: false, sibuk: false, lagi: false,
+    data: null, v: '', vp: '', online: 0, refund: [], timer: null, pendengar: [], putus: false, kenal: null, gagal: 0, hidup: false, sibuk: false, lagi: false,
     mulai: function () {
       if (Ops.hidup) return;
       Ops.hidup = true;
@@ -255,6 +255,7 @@
       if (Ops.lagi) { Ops.lagi = false; Ops.tarik(); return; }
       /* realtime tersambung: cukup cek cadangan tiap 60 dtk · realtime putus: 8 dtk · Apps Script: 5 dtk */
       var tampil = document.visibilityState === 'visible', biasa = Kabar.tersambung ? (tampil ? 60000 : 120000) : !tampil ? 30000 : Kabar.ada ? 8000 : 5000;
+      if (tampil && Ops.online) biasa = Math.min(biasa, 20000);                                  // ada pelanggan yang sedang membayar online
       var ms = tampil && Ops.putus ? Math.min(30000, 3000 * Math.pow(2, Ops.gagal)) : biasa;
       Ops.timer = setTimeout(Ops.tarik, ms);
     },
@@ -264,14 +265,21 @@
         Ops.sibuk = false;
         var dulu = Ops.putus; Ops.putus = false; Ops.gagal = 0; Ops.sekarangOff = d.sekarang - Date.now();
         if (d.stok) { Ops.vp = d.vp; Ops.terapkanStok(d.stok); }
-        if (!d.sama) { Ops.v = d.v; Ops.terima(d.pesanan); }
+        if (!d.sama) { Ops.v = d.v; Ops.online = d.online_tunggu || 0; Ops.refund = d.refund || []; Ops.terima(d.pesanan); }
         else if (dulu) Ops.beri();
-        Ops.jadwal();
+        Ops.jadwal(); Ops.sapu();
       }, function (er) {
         Ops.sibuk = false;
         if (er.code === 'AUTH_REQUIRED' || er.code === 'OUTLET_TERKUNCI') { Ops.henti(); return; }
         Ops.putus = true; Ops.gagal++; Ops.beri(); Ops.jadwal();
       });
+    },
+    /* Selama ada pembayaran online yang menggantung, layar staf ikut meminta server memeriksanya ke gateway. Jadi pesanan tetap lunas
+     * walau kabar dari gateway tidak sampai dan pelanggan sudah menutup browsernya. */
+    sapu: function () {
+      if (!Ops.online || document.visibilityState !== 'visible' || Date.now() - (Ops._sapu || 0) < 19000) return;
+      Ops._sapu = Date.now();
+      API.panggil('pay.sweep', {}, { diam: true, tanpaUlang: true }).then(function (d) { if (Ops.hidup && !d.lewati && d.sisa !== Ops.online) Ops.dikabari(); }, function () { });
     },
     terima: function (daftar) {
       var lama = Ops.kenal, baru = { menunggu: {}, siap: {}, lunas: {} }, bunyi = {};

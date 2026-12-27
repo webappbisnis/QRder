@@ -179,3 +179,42 @@
 /* layar status sistem */
 .c-status { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px 24px; gap: 14px; background: var(--bg-panel); }
 .c-status .ilus { width: 120px; height: 120px; }
+
+/* cara bayar (hanya bila outlet punya payment gateway) */
+.cara-bayar { display: flex; flex-direction: column; gap: 8px; }
+.cara-bayar .label { font-weight: 600; font-size: 14px; }
+.cara-grid { display: grid; gap: 8px; }
+.cara { display: grid; grid-template-columns: 22px minmax(0, 1fr) 20px; gap: 10px; align-items: center; text-align: left; padding: 10px 14px; min-height: 56px; border-radius: var(--r-card); border: 1.5px solid var(--border); background: var(--surface); color: var(--text); }
+.cara b { display: block; font-size: 14px; line-height: 20px; }
+.cara small { display: block; font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.cara::after { content: ''; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); }
+.cara.on { border-color: var(--primary); background: var(--accent-soft); color: var(--label-ink, var(--text)); }
+.cara.on::after { border: 6px solid var(--primary); }
+
+/* membuka halaman bayar, memeriksa pembayaran, hasilnya */
+.byr { align-items: center; text-align: center; gap: 14px; padding: 14px 0 4px; }
+.byr h1 { font-size: 24px; line-height: 32px; }
+.byr p { max-width: 38ch; }
+.byr > svg:not(.ik), .byr > .ilus { width: 84px; height: auto; max-height: 96px; flex-shrink: 0; }
+.byr-putar { width: 52px; height: 52px; border-radius: 50%; border: 5px solid var(--border); border-top-color: var(--primary); animation: byr-putar .9s linear infinite; }
+@keyframes byr-putar { to { transform: rotate(360deg); } }
+.byr-kaki { display: flex; gap: 10px; width: 100%; }
+.byr-kaki .btn { flex: 1; min-width: 0; white-space: normal; line-height: 18px; }
+.modal-f:has(> .byr-kaki:empty) { display: none; }
+
+/* link menu untuk bio: hanya menampilkan */
+.lihat .c-info { margin-top: auto; padding: 24px 18px calc(28px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); background: var(--bg-panel); display: flex; flex-direction: column; gap: 4px; }
+.c-info > b { font-size: 18px; line-height: 24px; }
+.c-info ul { list-style: none; margin: 12px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.c-info li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 20px; }
+.c-info li .ik { flex-shrink: 0; color: var(--primary); }
+.c-info a { color: inherit; }
+.c-info small { color: var(--text-muted); font-size: 12px; }
+.lihat .mn-plus, .lihat .mc-kartu .mc-bawah { display: none; }
+@container cust (min-width: 768px) {
+  .cust.lihat, .cust.polos { grid-template-columns: minmax(0, 1fr); }
+  .cust.lihat .c-side { display: none; }
+  .cust.lihat .c-top { display: flex !important; }
+  .cust.lihat .c-top, .cust.lihat .c-isi, .cust.lihat .c-info { padding-left: max(32px, calc((100cqi - 1120px) / 2)); padding-right: max(32px, calc((100cqi - 1120px) / 2)); }
+  .cust.lihat .mn-tab { top: 64px; }
+}
