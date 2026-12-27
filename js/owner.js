@@ -282,8 +282,8 @@
       var self = this;
       return Promise.all([Q('settings.get', {}, { paksa: true }), Q('wa.config', {}, { paksa: true }), Q('pay.config', {}, { paksa: true }).catch(function () { return { tersedia: false }; })]).then(function (hs) {
         if (ctx.basi()) return;
-        var s = hs[0], wa = hs[1], modeWA = wa.mode, pg = hs[2], pgPilih = pg.penyedia || 'midtrans';
-        var bagian = [['profil', 'Profil Outlet'], ['pajak', 'Pajak & Biaya'], ['struk', 'Struk'], ['wa', 'Struk WhatsApp'], ['jam', 'Jam Operasional']].concat(pg.tersedia ? [['pg', 'Bayar Online']] : [], [['bayar', 'Batas Waktu Bayar'], ['spam', 'Anti-spam'], ['keamanan', 'Keamanan']]);
+        var s = hs[0], wa = hs[1], modeWA = wa.mode, pg = hs[2], pgPilih = pg.penyedia || 'midtrans', caraDari = function (c) { return !c.aktif ? 'kasir' : c.kasir ? 'dua' : 'online'; }, pgCara = caraDari(pg), pgKetik = '';
+        var bagian = [['profil', 'Profil Outlet'], ['pajak', 'Pajak & Biaya'], ['struk', 'Struk'], ['wa', 'Struk WhatsApp'], ['jam', 'Jam Operasional']].concat(pg.tersedia ? [['pg', 'Cara Bayar']] : [], [['bayar', 'Batas Waktu Bayar'], ['spam', 'Anti-spam'], ['keamanan', 'Keamanan']]);
         var yn = function (k) { return s[k] === 'Y' ? ' checked' : ''; };
         ctx.el.innerHTML = kepala('Pengaturan', 'Alur bayar, cara penyajian, dan stasiun dapur baku untuk semua outlet: bayar dulu, diantar ke meja, satu layar dapur.') +
           '<div style="display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start" class="set-grid"><nav class="nav card" style="position:sticky;top:16px;padding:8px">' + bagian.map(function (b) { return '<a href="javascript:void 0" data-ke="' + b[0] + '">' + esc(b[1]) + '</a>'; }).join('') + '</nav>' +
@@ -337,24 +337,35 @@
         /* Bayar online: outlet memakai akun payment gateway miliknya sendiri. Kuncinya hanya dikirim sekali ke server, tidak pernah ditampilkan lagi. */
         var gambarPG = function () {
           var el = $('#s-pg', ctx.el); if (!el) return;
-          var x = pg.daftar.filter(function (a) { return a.id === pgPilih; })[0], ada = pg.kunci.ada && pg.penyedia === pgPilih, uji = pg.mode === 'uji';
-          el.innerHTML = '<div class="row antara wrap"><h2>Bayar Online</h2><span class="badge ' + (!pg.aktif ? 'bd-netral' : uji ? 'bd-warn' : 'bd-ok') + '">' + (!pg.aktif ? 'Mati' : uji ? 'Aktif · mode uji' : 'Aktif') + '</span></div>' +
-            '<p class="muted kecil">Untuk outlet yang sudah punya akun payment gateway. Pelanggan memesan lalu langsung membayar dari HP, tanpa ke kasir, dan pesanan yang lunas otomatis masuk dapur. Uangnya masuk ke akun gateway Anda sendiri, bukan ke QRder.</p>' +
+          var x = pg.daftar.filter(function (a) { return a.id === pgPilih; })[0], ada = pg.kunci.ada && pg.penyedia === pgPilih, uji = pg.mode === 'uji', tersimpan = caraDari(pg); if ($('#pgKunci', el)) pgKetik = $('#pgKunci', el).value;                 // kunci yang sudah ditempel tidak hilang saat pilihan diganti
+          var NAMA = { kasir: 'Di kasir saja', online: 'Online saja', dua: 'Online dan kasir' };
+          var kepalaPG = '<div class="row antara wrap"><h2>Cara Bayar Pelanggan</h2><span class="badge ' + (pgCara !== tersimpan ? 'bd-warn' : !pg.aktif ? 'bd-netral' : uji ? 'bd-warn' : 'bd-ok') + '">' + (pgCara !== tersimpan ? 'Belum disimpan' : NAMA[tersimpan] + (pg.aktif && uji ? ' · mode uji' : '')) + '</span></div>' +
+            '<div role="radiogroup" aria-label="Cara bayar pelanggan" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">' + [
+              ['kasir', 'Di kasir saja (manual)', 'Pelanggan pesan dari HP, lalu bayar tunai atau QRIS di kasir. Tidak perlu payment gateway.'],
+              ['online', 'Online saja (cashless)', 'Pelanggan langsung bayar dari HP saat memesan. Perlu akun payment gateway.'],
+              ['dua', 'Online dan kasir', 'Pelanggan memilih sendiri: bayar dari HP atau di kasir. Perlu akun payment gateway.']
+            ].map(function (c) { var on = c[0] === pgCara; return '<button type="button" class="card col" role="radio" aria-checked="' + on + '" data-pgcara="' + c[0] + '" style="gap:6px;text-align:left;box-shadow:none;padding:14px;border:2px solid ' + (on ? 'var(--accent);background:var(--accent-soft)' : 'var(--border)') + '"><b>' + c[1] + '</b><span class="kecil muted">' + c[2] + '</span></button>'; }).join('') + '</div>';
+          if (pgCara === 'kasir') {
+            el.innerHTML = kepalaPG + (pg.kunci.ada ? '<p class="note">' + ik('info', 18) + '<span>Kunci gateway tetap tersimpan, jadi bayar online bisa dinyalakan lagi kapan saja.</span></p>' : '') +
+              '<div class="row wrap"><button type="button" class="btn btn-primary" data-pg-simpan>Simpan Cara Bayar</button>' + (pg.kunci.ada ? '<button type="button" class="btn btn-ghost bahaya" data-pg-hapus>Hapus kunci</button>' : '') + '</div>';
+            return;
+          }
+          el.innerHTML = kepalaPG +
+            '<p class="muted kecil">Pesanan yang sudah dibayar otomatis masuk dapur. Uangnya masuk ke akun gateway Anda sendiri, bukan ke QRder.' + (pgCara === 'online' ? ' Kalau ada pelanggan yang tidak bisa bayar online, kasir tetap bisa menerima pembayarannya dari layar Pesanan.' : '') + '</p>' +
             (pg.galat ? '<div class="note warn">' + ik('peringatan', 18) + '<span>Terakhir kali halaman bayar gagal dibuka: ' + esc(pg.galat) + '</span></div>' : '') +
             '<div class="field"><span class="label">Payment gateway</span><div class="seg" style="max-width:360px">' + pg.daftar.map(function (a) { return '<button type="button" data-pg="' + a.id + '" class="' + (a.id === pgPilih ? 'on' : '') + '">' + esc(a.nama) + '</button>'; }).join('') + '</div></div>' +
             '<div class="field"><label for="pgKunci">' + esc(x.kunci) + ' ' + esc(x.nama) + '</label><input id="pgKunci" type="password" autocomplete="off" spellcheck="false" placeholder="' + (ada ? 'Tersimpan: ' + esc(pg.kunci.samar) + ' · isi untuk mengganti' : 'Contoh: ' + esc(x.contoh)) + '"><small>' + esc(x.langkah) + ' <a href="' + esc(x.dasbor) + '" target="_blank" rel="noopener">Buka dashboard</a></small></div>' +
             (ada && uji ? '<div class="note info">' + ik('info', 18) + '<span>Ini kunci uji: pembayaran pelanggan hanya percobaan dan tidak ada uang yang masuk. Ganti dengan kunci produksi sebelum dipakai jualan.</span></div>' : '') +
-            '<label class="saklar"><input type="checkbox" id="pgAktif"' + (pg.aktif ? ' checked' : '') + '><i></i>Pelanggan bisa membayar online</label>' +
-            '<label class="saklar"><input type="checkbox" id="pgKasir"' + (pg.kasir ? ' checked' : '') + '><i></i>Pelanggan juga boleh memilih bayar di kasir</label>' +
             (pgPilih === 'xendit' && pg.webhook ? '<div class="field"><label for="pgHook">Alamat webhook (disarankan)</label><div class="row"><input id="pgHook" readonly value="' + esc(pg.webhook) + '" style="min-width:0"><button type="button" class="btn btn-secondary" data-pg-salin>' + ik('salin', 16) + 'Salin</button></div><small>Tempel di dashboard Xendit, menu Settings → Webhooks, bagian Payment Session. Tanpa ini pembayaran tetap terdeteksi, hanya bisa lebih lambat beberapa detik.</small></div>' : '') +
             '<p class="note">' + ik('info', 18) + '<span>' + (pgPilih === 'midtrans' ? 'Tidak ada yang perlu diatur lagi di Midtrans selain kunci. ' : '') + 'Biaya transaksi mengikuti akun gateway Anda. Pengembalian uang (refund) dilakukan dari dashboard gateway.</span></p>' +
-            '<div class="row wrap"><button type="button" class="btn btn-primary" data-pg-simpan>Simpan Bayar Online</button>' + (pg.kunci.ada ? '<button type="button" class="btn btn-ghost bahaya" data-pg-hapus>Hapus kunci</button>' : '') + '</div>';
+            '<div class="row wrap"><button type="button" class="btn btn-primary" data-pg-simpan>Simpan Cara Bayar</button>' + (pg.kunci.ada ? '<button type="button" class="btn btn-ghost bahaya" data-pg-hapus>Hapus kunci</button>' : '') + '</div>';
+          $('#pgKunci', el).value = pgKetik;
         };
         gambarPG();
         var simpanPG = function (tombol, tambahan) {
-          var kunci = $('#pgKunci', ctx.el).value.trim();
-          return sibuk(tombol, T('pay.saveConfig', Object.assign({ penyedia: pgPilih, kunci: kunci, aktif: $('#pgAktif', ctx.el).checked || (!!kunci && !pg.kunci.ada), kasir: $('#pgKasir', ctx.el).checked, asal: location.origin + location.pathname }, tambahan || {})), 'Mengecek…')
-            .then(function (r) { pg = r; pgPilih = r.penyedia || pgPilih; gambarPG(); return r; });
+          var manual = pgCara === 'kasir', kunci = manual ? '' : $('#pgKunci', ctx.el).value.trim();          // manual: penyedia lama dipertahankan supaya kuncinya tidak ikut terhapus
+          return sibuk(tombol, T('pay.saveConfig', Object.assign({ penyedia: manual ? pg.penyedia || pgPilih : pgPilih, kunci: kunci, aktif: !manual, kasir: pgCara !== 'online', asal: location.origin + location.pathname }, tambahan || {})), 'Mengecek…')
+            .then(function (r) { pg = r; pgPilih = r.penyedia || pgPilih; pgCara = caraDari(r); pgKetik = ''; if ($('#pgKunci', ctx.el)) $('#pgKunci', ctx.el).value = ''; gambarPG(); return r; });
         };
         f.addEventListener('input', debounce(function (e) { if (e && e.target && e.target.closest('#s-wa, #s-pg')) return; kotor(); pv(); }, 250));
         f.addEventListener('change', function (e) {
@@ -372,9 +383,10 @@
           var t;
           if ((t = e.target.closest('[data-ke]'))) $('#s-' + t.getAttribute('data-ke'), ctx.el).scrollIntoView({ behavior: 'smooth', block: 'start' });
           if ((t = e.target.closest('[data-lebar]'))) { f.struk_lebar_mm.value = t.getAttribute('data-lebar'); $$('[data-lebar]', ctx.el).forEach(function (x) { x.classList.toggle('on', x === t); }); kotor(); pv(); }
-          if ((t = e.target.closest('[data-pg]'))) { pgPilih = t.getAttribute('data-pg'); gambarPG(); }
+          if ((t = e.target.closest('[data-pg]'))) { pgPilih = t.getAttribute('data-pg'); $('#pgKunci', ctx.el).value = ''; gambarPG(); }
+          if ((t = e.target.closest('[data-pgcara]'))) { pgCara = t.getAttribute('data-pgcara'); gambarPG(); }
           if (e.target.closest('[data-pg-salin]')) salin(pg.webhook);
-          if ((t = e.target.closest('[data-pg-simpan]'))) simpanPG(t).then(function (r) { toast(!r.aktif ? 'Bayar online dimatikan. Pelanggan membayar di kasir.' : r.mode === 'uji' ? 'Aktif dalam mode uji. Coba pesan dari salah satu meja.' : 'Bayar online aktif.', 'ok', 5000); }).catch(galatToast);
+          if ((t = e.target.closest('[data-pg-simpan]'))) simpanPG(t).then(function (r) { toast(!r.aktif ? 'Tersimpan. Pelanggan membayar di kasir.' : (r.kasir ? 'Tersimpan. Pelanggan bisa memilih online atau kasir.' : 'Tersimpan. Pelanggan membayar online (cashless).') + (r.mode === 'uji' ? ' Masih mode uji: tidak ada uang asli yang masuk.' : ''), 'ok', 6000); }).catch(galatToast);
           if ((t = e.target.closest('[data-pg-hapus]'))) Modal.tanya('Hapus kunci gateway?', 'Pelanggan kembali membayar di kasir. Riwayat pesanan tidak berubah.', { ya: 'Hapus kunci', bahaya: true }).then(function (y) { if (y) simpanPG(t, { hapus_kunci: true, kunci: '' }).then(function () { toast('Kunci gateway dihapus.', 'ok'); }).catch(galatToast); });
           if (e.target.closest('[data-pinowner]')) aturPinOwner(function () { self.render(ctx); });
           if ((t = e.target.closest('[data-wamode]'))) { modeWA = t.getAttribute('data-wamode'); gambarWA(); }

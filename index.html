@@ -7,15 +7,15 @@
   <meta name="description" content="QRder — QR untuk Order. Pemesanan menu lewat QR untuk kafe dan restoran.">
   <meta name="theme-color" content="#9A6340">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/icon.svg?v=2.4.0" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2.4.0">
+  <link rel="icon" href="./icons/icon.svg?v=2.4.1" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2.4.1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="QRder">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
   <script>
-    window.QRDER_VERSI = '2.4.0';   /* versi berkas tampilan (penanda cache); versi aplikasi = QR.VERSI di inti.js */
+    window.QRDER_VERSI = '2.4.1';   /* versi berkas tampilan (penanda cache); versi aplikasi = QR.VERSI di inti.js */
     /* Sinyal HP bisa putus di tengah unduhan. Berkas gaya yang gagal diulang sampai 5 kali di posisi yang sama, dan utama.js baru
      * menggambar halaman setelah semua janji di QRGaya terpenuhi, jadi halaman tidak pernah tampil tanpa gaya. */
     window.QRGaya = [];
@@ -48,19 +48,19 @@
     /* Skrip inti (termasuk config.js) yang gagal terunduh menghentikan aplikasi: tanpa config.js aplikasi akan mengira dirinya mode demo. */
     window.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && t.hasAttribute('data-inti')) window.layarPutus(); }, true);
   </script>
-  <link rel="stylesheet" id="gayaInti" href="./css/app.css?v=2.4.0" onload="this.hasil='ok'" onerror="this.hasil='gagal'">
+  <link rel="stylesheet" id="gayaInti" href="./css/app.css?v=2.4.1" onload="this.hasil='ok'" onerror="this.hasil='gagal'">
   <script>pantauGaya(document.getElementById('gayaInti'));</script>
   <style>#app { min-height: 100dvh; } .splash { min-height: 100dvh; display: grid; place-items: center; } .splash img { width: 168px; height: auto; display: block; animation: denyut-logo 1.2s infinite; } @keyframes denyut-logo { 50% { opacity: .35; } }</style>
 </head>
 <body>
   <div id="muat" aria-hidden="true"></div>
-  <div id="app"><div class="splash" aria-label="Memuat"><img src="./icons/logo.svg?v=2.4.0" alt="QRder" width="168" height="46"></div></div>
+  <div id="app"><div class="splash" aria-label="Memuat"><img src="./icons/logo.svg?v=2.4.1" alt="QRder" width="168" height="46"></div></div>
   <noscript><p style="padding:24px">QRder membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
-  <script data-inti src="./js/config.js?v=2.4.0"></script>
-  <script data-inti defer src="./js/ikon.js?v=2.4.0"></script>
-  <script data-inti defer src="./js/dasar.js?v=2.4.0"></script>
-  <script data-inti defer src="./js/api.js?v=2.4.0"></script>
-  <script data-inti defer src="./js/kabar.js?v=2.4.0"></script>
-  <script data-inti defer src="./js/utama.js?v=2.4.0"></script>
+  <script data-inti src="./js/config.js?v=2.4.1"></script>
+  <script data-inti defer src="./js/ikon.js?v=2.4.1"></script>
+  <script data-inti defer src="./js/dasar.js?v=2.4.1"></script>
+  <script data-inti defer src="./js/api.js?v=2.4.1"></script>
+  <script data-inti defer src="./js/kabar.js?v=2.4.1"></script>
+  <script data-inti defer src="./js/utama.js?v=2.4.1"></script>
 </body>
 </html>
